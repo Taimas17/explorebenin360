@@ -8,6 +8,33 @@ const api = axios.create({
   withCredentials: true
 })
 
+// Add CSRF token to all requests
+api.interceptors.request.use((config) => {
+  // Get CSRF token from meta tag
+  const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+  if (token) {
+    config.headers['X-CSRF-TOKEN'] = token
+  }
+  
+  // Also try XSRF token from cookie (Laravel default)
+  const xsrfToken = getCookie('XSRF-TOKEN')
+  if (xsrfToken) {
+    config.headers['X-XSRF-TOKEN'] = decodeURIComponent(xsrfToken)
+  }
+  
+  return config
+})
+
+// Helper function to get cookie value
+function getCookie(name: string): string | null {
+  const value = `; ${document.cookie}`
+  const parts = value.split(`; ${name}=`)
+  if (parts.length === 2) {
+    return parts.pop()?.split(';').shift() || null
+  }
+  return null
+}
+
 
 api.interceptors.response.use(
   (res) => res,
