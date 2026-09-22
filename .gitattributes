@@ -1,0 +1,19 @@
+# Normalize line endings in text files
+* text=auto eol=lf
+*.php text
+*.js text
+*.ts text
+*.vue text
+*.css text
+*.json text
+*.md text
+*.html text
+*.xml text
+*.yml text
+*.env.example text
+
+# Keep image binaries as-is
+*.png binary
+*.ico binary
+*.jpg binary
+*.webp binary
