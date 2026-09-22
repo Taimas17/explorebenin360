@@ -6,7 +6,7 @@
     <button v-if="selected.size" class="text-sm text-blue-600" @click="clear">{{ clearText }}</button>
   </div>
 </template>
-<script setup>
+<script setup lang="ts">
 import { ref, watch } from 'vue'
 const props = defineProps({ modelValue: { type: Array, default: () => [] }, options: { type: Array, default: () => [] }, clearText: { type: String, default: 'Réinitialiser' } })
 const emit = defineEmits(['update:modelValue'])

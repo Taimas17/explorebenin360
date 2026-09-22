@@ -127,6 +127,8 @@ async function save() {
 }
 </script>
 <style scoped>
+@reference '../../../styles/globals.css';
+
 .form-label{ @apply text-xs text-[color:var(--color-text-muted)] block mb-1 }
 .form-input{ @apply text-sm rounded-md border border-black/10 dark:border-white/10 bg-transparent px-2 py-1 focus-ring w-full }
 </style>

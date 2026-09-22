@@ -26,6 +26,6 @@
 </template>
 <script setup lang="ts">
 interface Column { key: string; label: string }
-const props = defineProps<{ items: any[]; columns: Column[]; showActions?: boolean; canEdit?: boolean; canDelete?: boolean; canView?: boolean }>()
-withDefaults(props, { showActions: true, canEdit: true, canDelete: true, canView: true })
+const props = withDefaults(defineProps<{ items: any[]; columns: Column[]; showActions?: boolean; canEdit?: boolean; canDelete?: boolean; canView?: boolean }>(), { showActions: true, canEdit: true, canDelete: true, canView: true })
+
 </script>

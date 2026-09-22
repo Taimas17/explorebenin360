@@ -2,7 +2,7 @@
   <div ref="mapEl" class="relative w-full h-full min-h-[320px]" role="region" aria-label="Carte interactive"></div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { onMounted, onBeforeUnmount, ref, watch, toRaw } from 'vue'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'

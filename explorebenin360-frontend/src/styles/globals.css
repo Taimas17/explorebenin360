@@ -5,6 +5,14 @@
 
 @import './tokens.css';
 
+/* Reusable custom utilities (usable via @apply in scoped SFC styles) */
+@utility btn-base {
+  @apply inline-flex items-center justify-center rounded-[var(--radius-md)] font-medium transition-all duration-[var(--transition)] select-none;
+}
+@utility focus-ring {
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[--color-accent];
+}
+
 @layer base {
   :root {
     color-scheme: light;
@@ -45,10 +53,6 @@
 
 @layer utilities {
   .container-px { @apply px-4 sm:px-6 lg:px-8; }
-
-  /* Buttons */
-  .btn-base { @apply inline-flex items-center justify-center rounded-[var(--radius-md)] font-medium transition-all duration-[var(--transition)] select-none; }
-  .focus-ring { @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[--color-accent]; }
 
   /* Surfaces */
   .card-surface {

@@ -9,7 +9,7 @@
     <button v-if="modelValue && (modelValue[0] || modelValue[1])" class="mt-2 text-sm text-blue-600" @click="$emit('update:modelValue', [null,null])">{{ clearText }}</button>
   </div>
 </template>
-<script setup>
+<script setup lang="ts">
 const props = defineProps({
   modelValue: { type: Array, default: () => [null, null] },
   label: { type: String, default: '' },
