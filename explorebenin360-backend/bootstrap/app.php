@@ -24,10 +24,14 @@ return Application::configure(basePath: dirname(__DIR__))
             'sanctum.cookie' => \App\Http\Middleware\SanctumCookieAuth::class,
             'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
             'account.active' => \App\Http\Middleware\CheckAccountStatus::class,
+            'csrf' => \App\Http\Middleware\VerifyCsrfToken::class,
         ]);
 
         // Personnaliser les réponses 429
         $middleware->append(\App\Http\Middleware\CustomThrottleResponse::class);
+        
+        // Security headers for all responses
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
