@@ -46,10 +46,15 @@ class PaystackWebhookTest extends TestCase
         $login = $this->postJson('/api/v1/auth/login', [
             'email' => $user->email,
             'password' => 'password',
-        ])->assertStatus(200)->json();
-        $token = $login['token'];
+        ])->assertOk()->assertCookie('eb360_token');
+        $token = $login->getCookie('eb360_token', false)->getValue();
+        \Illuminate\Support\Facades\Http::fake([
+            '*/transaction/initialize' => \Illuminate\Support\Facades\Http::response([
+                'data' => ['authorization_url' => 'https://example.test/pay'],
+            ]),
+        ]);
 
-        $session = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $session = $this->withCredentials()->withUnencryptedCookie('eb360_token', $token)
             ->postJson('/api/v1/checkout/session', [
                 'offering_id' => $offering->id,
                 'start_date' => now()->addDays(1)->toDateString(),
@@ -64,11 +69,11 @@ class PaystackWebhookTest extends TestCase
         $sig = hash_hmac('sha512', $payload, 'test_secret');
 
         $this->withHeader('x-paystack-signature', $sig)
-            ->post('/api/v1/payments/paystack/webhook', [], [], [], [], $payload)
+            ->postJson('/api/v1/payments/paystack/webhook', json_decode($payload, true))
             ->assertStatus(200);
 
         $this->withHeader('x-paystack-signature', $sig)
-            ->post('/api/v1/payments/paystack/webhook', [], [], [], [], $payload)
+            ->postJson('/api/v1/payments/paystack/webhook', json_decode($payload, true))
             ->assertStatus(200);
 
         $booking = Booking::where('payment_ref', $reference)->firstOrFail();
@@ -89,7 +94,7 @@ class PaystackWebhookTest extends TestCase
         $user = User::factory()->create();
         $offering = Offering::first();
 
-        $booking = Booking::create([
+        $booking = Booking::forceCreate([
             'user_id' => $user->id,
             'offering_id' => $offering->id,
             'start_date' => now()->addDay()->toDateString(),
@@ -110,7 +115,7 @@ class PaystackWebhookTest extends TestCase
         DB::shouldReceive('transaction')->andThrow(new \Exception('deadlock'));
 
         $this->withHeader('x-paystack-signature', $sig)
-            ->post('/api/v1/payments/paystack/webhook', [], [], [], [], $payload)
+            ->postJson('/api/v1/payments/paystack/webhook', json_decode($payload, true))
             ->assertStatus(500)
             ->assertJson(['message' => 'Processing failed']);
 
@@ -126,7 +131,7 @@ class PaystackWebhookTest extends TestCase
         $user = User::factory()->create();
         $offering = Offering::first();
 
-        $booking = Booking::create([
+        $booking = Booking::forceCreate([
             'user_id' => $user->id,
             'offering_id' => $offering->id,
             'start_date' => now()->addDay()->toDateString(),
@@ -146,7 +151,7 @@ class PaystackWebhookTest extends TestCase
         Mail::fake();
 
         $this->withHeader('x-paystack-signature', $sig)
-            ->post('/api/v1/payments/paystack/webhook', [], [], [], [], $payload)
+            ->postJson('/api/v1/payments/paystack/webhook', json_decode($payload, true))
             ->assertStatus(200)
             ->assertJson(['message' => 'Already handled']);
 

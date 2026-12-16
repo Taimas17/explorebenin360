@@ -118,7 +118,7 @@ onMounted(() => {
     <!-- Header row -->
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
       <div>
-        <h1 class="text-2xl font-bold font-display" style="color: var(--text)">Vue d'ensemble</h1>
+        <h2 class="text-2xl font-bold font-display" style="color: var(--text)">Vue d'ensemble</h2>
         <p class="text-sm mt-1" style="color: var(--text-muted)">Suivi des performances en temps réel</p>
       </div>
 

@@ -138,11 +138,23 @@
             </div>
           </div>
 
+          <div>
+            <label for="confirmation" class="block text-sm font-medium mb-1.5">
+              {{ t('profile.confirm_password') }}
+            </label>
+            <input id="confirmation" v-model="confirmation" type="password" required
+              class="input-base" autocomplete="new-password" />
+            <p v-if="confirmation && confirmation !== password" role="alert" class="text-sm mt-1">
+              {{ t('errors.password_mismatch') }}
+            </p>
+          </div>
+
           <!-- Submit -->
           <Button
+            type="submit"
             variant="primary"
             class="w-full relative mt-2"
-            :disabled="isLoading"
+            :disabled="isLoading || password !== confirmation"
             full
           >
             <Loader v-if="isLoading" :show="true" size="small" class="absolute left-4" />
@@ -180,6 +192,7 @@ const router = useRouter()
 const name = ref('')
 const email = ref('')
 const password = ref('')
+const confirmation = ref('')
 const showPassword = ref(false)
 
 const benefits = [
@@ -199,10 +212,11 @@ const {
 } = useErrorHandler()
 
 const submit = async () => {
+  if (password.value !== confirmation.value) return
   clearError()
 
   try {
-    await auth.register({ name: name.value, email: email.value, password: password.value })
+    await auth.register({ name: name.value, email: email.value, password: password.value, password_confirmation: confirmation.value })
     router.push('/profile')
   } catch (e) {
     handleError(e, 'register')

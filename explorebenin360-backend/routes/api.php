@@ -51,11 +51,15 @@ Route::prefix('v1')->group(function () {
         Route::get('/offerings/{slug}', [OfferingController::class, 'show']);
     });
 
-    // Auth endpoints - rate limiting strict (5/min)
-    Route::prefix('auth')->middleware('throttle:auth')->group(function () {
-        Route::post('/register', [AuthController::class, 'register']);
-        Route::post('/login', [AuthController::class, 'login']);
-        
+    Route::prefix('auth')->group(function () {
+        Route::middleware('throttle:auth')->group(function () {
+            Route::post('/register', [AuthController::class, 'register']);
+            Route::post('/login', [AuthController::class, 'login']);
+        });
+
+        Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])
+            ->middleware('signed')->name('verification.verify');
+
         Route::middleware(['sanctum.cookie', 'auth:sanctum', 'account.active'])->group(function () {
             Route::post('/logout', [AuthController::class, 'logout']);
             Route::get('/me', [AuthController::class, 'me']);

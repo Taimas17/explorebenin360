@@ -97,7 +97,7 @@
       <!-- Results -->
       <div>
         <!-- Skeleton -->
-        <div v-if="loading" :class="viewMode === 'grid' ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6' : 'space-y-4'">
+        <div v-if="loading" role="status" aria-label="Chargement" :class="viewMode === 'grid' ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6' : 'space-y-4'">
           <div v-for="i in 6" :key="i" class="rounded-[var(--radius-lg)] overflow-hidden animate-fade-in"
                style="background: var(--surface); border: 1px solid var(--border);">
             <div class="skeleton aspect-[4/3] w-full"></div>
@@ -110,7 +110,7 @@
         </div>
 
         <!-- Error -->
-        <div v-else-if="error" class="rounded-[var(--radius-lg)] p-4 text-sm"
+        <div v-else-if="error" role="alert" class="rounded-[var(--radius-lg)] p-4 text-sm"
              style="background: var(--color-error-light); color: var(--color-error);">{{ error }}</div>
 
         <!-- Empty -->

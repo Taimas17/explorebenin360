@@ -128,6 +128,7 @@ const router = createRouter({
 
 router.beforeEach(async (to) => {
   const auth = useAuthStore()
+  if (to.meta?.requiresAuth) await auth.sessionReady
   if (to.meta?.requiresAuth && !auth.isAuthenticated) {
     return { name: 'login', query: { redirect: to.fullPath, reason: 'login_required' } }
   }

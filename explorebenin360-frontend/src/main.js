@@ -12,7 +12,6 @@ import { vClickOutside } from './directives/clickOutside'
 const app = createApp(App)
 const pinia = createPinia()
 app.use(pinia)
-app.use(router)
 app.use(i18n)
 app.use(createHead())
 app.directive('click-outside', vClickOutside)
@@ -20,11 +19,13 @@ app.directive('click-outside', vClickOutside)
 const authStore = useAuthStore()
 const favoritesStore = useFavoritesStore()
 
-authStore.init()
 favoritesStore.init()
+const session = authStore.init()
 
-if (authStore.isAuthenticated) {
-  favoritesStore.syncOnLogin().catch(console.error)
-}
+app.use(router)
+
+session.then(() => {
+  if (authStore.isAuthenticated) favoritesStore.syncOnLogin().catch(console.error)
+})
 
 app.mount('#app')

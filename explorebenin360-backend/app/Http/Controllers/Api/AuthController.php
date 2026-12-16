@@ -19,12 +19,16 @@ class AuthController extends Controller
     {
         $data = $request->validated();
 
-        $user = User::create([
-            'name' => $data['name'],
-            'email' => $data['email'],
-            'password' => Hash::make($data['password']),
-        ]);
-        $user->assignRole('traveler');
+        $user = DB::transaction(function () use ($data) {
+            $user = User::create([
+                'name' => $data['name'],
+                'email' => $data['email'],
+                'password' => Hash::make($data['password']),
+            ]);
+            $user->assignRole(\Spatie\Permission\Models\Role::findOrCreate('traveler', 'web'));
+
+            return $user;
+        });
 
         event(new Registered($user));
 
@@ -41,6 +45,18 @@ class AuthController extends Controller
                 false,
                 config('session.same_site', 'lax')
             );
+    }
+
+    public function verifyEmail(string $id, string $hash)
+    {
+        $user = User::findOrFail($id);
+        abort_unless(hash_equals(sha1($user->getEmailForVerification()), $hash), 403);
+
+        if (!$user->hasVerifiedEmail() && $user->markEmailAsVerified()) {
+            event(new \Illuminate\Auth\Events\Verified($user));
+        }
+
+        return response('Adresse e-mail vérifiée. Vous pouvez revenir sur ExploreBenin360.');
     }
 
     public function login(LoginRequest $request)

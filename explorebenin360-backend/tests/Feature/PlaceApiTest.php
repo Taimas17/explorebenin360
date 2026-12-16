@@ -13,8 +13,13 @@ class PlaceApiTest extends TestCase
     public function test_places_index_returns_paginated_results(): void
     {
         Place::factory(5)->create();
-        $res = $this->getJson('/api/v1/places');
-        $res->assertStatus(200)->assertJsonStructure(['data','meta']);
+        $this->getJson('/api/v1/places?per_page=2&page=2')
+            ->assertOk()->assertJsonCount(2, 'data')
+            ->assertJsonPath('meta.total', 5)
+            ->assertJsonPath('meta.current_page', 2)
+            ->assertJsonPath('meta.per_page', 2)
+            ->assertJsonPath('meta.last_page', 3)
+            ->assertJsonPath('total', 5);
     }
 
     public function test_places_show_by_slug(): void

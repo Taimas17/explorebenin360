@@ -112,6 +112,7 @@
 
           <!-- Submit -->
           <Button
+            type="submit"
             variant="primary"
             class="w-full relative mt-2"
             :disabled="isLoading"

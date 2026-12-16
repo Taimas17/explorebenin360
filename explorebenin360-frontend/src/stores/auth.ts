@@ -7,6 +7,7 @@ import { useFavoritesStore } from './favorites'
 export const useAuthStore = defineStore('auth', {
   state: () => ({ 
     user: null as any,
+    sessionReady: null as Promise<void> | null,
     loading: false 
   }),
   getters: {
@@ -16,9 +17,10 @@ export const useAuthStore = defineStore('auth', {
   },
   actions: {
     init() {
-      this.fetchMe()
+      this.sessionReady = this.fetchMe()
+      return this.sessionReady
     },
-    async register(payload: { name: string; email: string; password: string }) {
+    async register(payload: { name: string; email: string; password: string; password_confirmation: string }) {
       this.loading = true
       try {
         const res: any = await apiRegister(payload)
@@ -46,7 +48,7 @@ export const useAuthStore = defineStore('auth', {
         const res: any = await apiMe()
         this.user = res.user
       } catch (e) {
-        this.logout()
+        this.user = null
       }
     },
     async updateProfile(data: any) {

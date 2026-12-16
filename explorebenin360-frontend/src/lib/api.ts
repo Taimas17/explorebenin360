@@ -90,7 +90,7 @@ export const fetchEvents = (filters: EventFilters = {}) => get<Paginated<Event>>
 export const fetchEvent = (slug: string) => get<{ data: Event }>(`/events/${slug}`)
 
 // Auth
-export const apiRegister = (body: { name: string; email: string; password: string }) => post('/auth/register', body)
+export const apiRegister = (body: { name: string; email: string; password: string; password_confirmation: string }) => post('/auth/register', body)
 export const apiLogin = (body: { email: string; password: string }) => post('/auth/login', body)
 export const apiLogout = () => post('/auth/logout')
 export const apiMe = () => get('/auth/me')

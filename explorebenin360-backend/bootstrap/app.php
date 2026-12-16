@@ -15,6 +15,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Rate limiting par défaut pour toutes les API
         $middleware->throttleApi();
+        $middleware->prependToPriorityList(
+            \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
+            \App\Http\Middleware\SanctumCookieAuth::class,
+        );
         
         // Aliases pour différents niveaux
         $middleware->alias([

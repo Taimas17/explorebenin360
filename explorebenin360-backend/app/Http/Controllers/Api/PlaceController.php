@@ -61,7 +61,12 @@ class PlaceController extends Controller
         $perPage = $data['per_page'] ?? 15;
         $paginator = $query->paginate($perPage);
 
-        return response()->json($paginator);
+        $page = $paginator->toArray();
+        $page['meta'] = array_intersect_key($page, array_flip([
+            'current_page', 'last_page', 'per_page', 'total', 'from', 'to',
+        ]));
+
+        return response()->json($page);
     }
 
     public function show(string $slug)
