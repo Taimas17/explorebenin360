@@ -7,6 +7,13 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   plugins: [
+    {
+      name: 'local-hmr-csp',
+      apply: 'serve',
+      transformIndexHtml(html) {
+        return html.replace("connect-src 'self'", "connect-src 'self' ws://localhost:5175 wss://localhost:5175")
+      },
+    },
     vue(),
     tailwindcss(),
     vueDevTools(),
