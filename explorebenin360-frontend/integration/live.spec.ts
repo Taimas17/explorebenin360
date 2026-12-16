@@ -166,3 +166,24 @@ test('guest favorites follow only the first account and survive reload', async (
   expect((await remove).ok()).toBeTruthy()
   await expect(saved).toHaveCount(0)
 })
+
+test('editorial drafts open with sources and precise coordinates', async ({ page, context }) => {
+  await signIn(page, 'admin@example.com', 'password')
+  for (const [type, slug, source] of [
+    ['places', 'place-singbodji-abomey', 'listesindicatives/6512/'],
+    ['articles', 'abomey-lire-les-palais', 'list/323/'],
+  ]) {
+    const list = await context.request.get('/api/v1/admin/' + type + '?status=draft&per_page=50')
+    expect(list.ok()).toBeTruthy()
+    const draft = (await list.json()).data.find((row: { slug: string }) => row.slug === slug)
+    expect(draft).toBeTruthy()
+    await page.goto('/admin/' + type + '/' + draft.id + '/edit')
+    const form = page.locator('main form')
+    await expect(form.locator('select:has(option[value=draft])')).toHaveValue('draft')
+    await expect(form.locator('textarea').filter({ visible: true }).first()).toBeVisible()
+    const fields = await form.locator('textarea').evaluateAll(nodes => nodes.map(n => n.value))
+    expect(fields.join(' ')).toContain('https://whc.unesco.org/fr/' + source)
+    expect(await form.evaluate((el: HTMLFormElement) => el.checkValidity())).toBeTruthy()
+    expect((await context.request.get('/api/v1/' + type + '/' + slug)).status()).toBe(404)
+  }
+})

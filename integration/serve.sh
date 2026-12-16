@@ -12,6 +12,7 @@ php artisan migrate --force
 if php -r 'exit((new PDO("sqlite:".getenv("DB_DATABASE")))->query("SELECT COUNT(*) FROM users")->fetchColumn() ? 1 : 0);'; then
   php artisan db:seed --force
 fi
+php artisan db:seed --class=BeninEditorialSeeder --force
 php ../integration/race.php
 php -S 127.0.0.1:8091 ../integration/gateway.php &
 gateway=$!

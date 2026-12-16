@@ -95,7 +95,7 @@ import { useErrorHandler } from '@/composables/useErrorHandler'
 import { useAsyncState } from '@/composables/useAsyncState'
 
 const router = useRouter()
-const banner = '/src/assets/brand/images/dashboard/admin/header.png'
+import banner from '@/assets/brand/images/dashboard/admin/header.webp'
 const columns = [
   { key: 'id', label: '#' },
   { key: 'title', label: 'Titre' },
