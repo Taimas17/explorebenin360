@@ -31,32 +31,33 @@ onMounted(async () => {
     <div v-else-if="stats" class="grid grid-cols-1 md:grid-cols-3 gap-6">
       <Card>
         <template #title>{{ t('provider.total_offerings') }}</template>
-        <div class="text-3xl font-bold">{{ stats.offerings.total }}</div>
+        <div class="text-3xl font-bold">{{ stats.offerings_count }}</div>
         <div class="text-sm text-[color:var(--color-text-muted)]">
-          {{ stats.offerings.published }} {{ t('provider.published') }}
+          {{ stats.published_count }} {{ t('provider.published') }}
         </div>
       </Card>
       
       <Card>
         <template #title>{{ t('provider.total_bookings') }}</template>
-        <div class="text-3xl font-bold">{{ stats.bookings.total }}</div>
+        <div class="text-3xl font-bold">{{ stats.total_bookings }}</div>
         <div class="text-sm text-[color:var(--color-text-muted)]">
-          {{ stats.bookings.confirmed }} {{ t('provider.confirmed') }}
+          {{ stats.confirmed_bookings }} {{ t('provider.confirmed') }}
         </div>
       </Card>
       
       <Card>
         <template #title>{{ t('provider.revenue') }}</template>
-        <div class="text-3xl font-bold">
-          {{ stats.revenue.net.toLocaleString() }} {{ stats.revenue.currency }}
-        </div>
-        <div class="text-sm text-[color:var(--color-text-muted)]">
-          {{ t('provider.gross') }}: {{ stats.revenue.gross.toLocaleString() }}
+        <p v-if="!stats.revenues.length" class="text-3xl font-bold">0</p>
+        <div v-for="revenue in stats.revenues" :key="revenue.currency">
+          <div class="text-3xl font-bold">{{ revenue.net.toLocaleString() }} {{ revenue.currency }}</div>
+          <div class="text-sm text-[color:var(--color-text-muted)]">
+            {{ t('provider.gross') }}: {{ revenue.gross.toLocaleString() }} {{ revenue.currency }}
+          </div>
         </div>
       </Card>
     </div>
 
-    <div v-if="stats" class="rounded-md border border-black/10 dark:border-white/10 p-4 mt-6">
+    <div v-if="stats?.timeseries?.length" class="rounded-md border border-black/10 dark:border-white/10 p-4 mt-6">
       <div class="text-sm font-medium mb-2">{{ t('provider.bookings_over_time') }}</div>
       <SmallAreaChart :data="stats.timeseries || []" color="#06b6d4" />
     </div>

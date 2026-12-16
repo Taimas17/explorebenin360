@@ -306,8 +306,15 @@ const tabs = computed(() => [
 onMounted(async () => {
   if (!auth.user) return
   const prof = await fetchProfile()
-  Object.assign(local, prof)
+  applyProfile(prof)
 })
+
+function applyProfile(profile: import('@/types/business').User) {
+  Object.assign(local, profile, {
+    social_links: { ...local.social_links, ...profile.social_links },
+    preferences: { ...local.preferences, ...profile.preferences },
+  })
+}
 
 function onAvatarUploaded(url: string) { local.avatar_url = url; if (auth.user) auth.user.avatar_url = url }
 function onCoverUploaded(url: string) { local.cover_image_url = url }
@@ -322,7 +329,7 @@ async function saveSection(section: 'personal'|'location'|'social'|'preferences'
     if (section === 'preferences') Object.assign(payload, { preferences: local.preferences })
     if (section === 'provider') Object.assign(payload, { business_name: local.business_name, bio: local.bio })
     const updated = await updateProfile(payload)
-    Object.assign(local, updated)
+    applyProfile(updated)
     if (auth.user) Object.assign(auth.user, updated)
     savedSection.value = section
     clearTimeout(savedTimer)

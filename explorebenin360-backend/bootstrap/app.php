@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Rate limiting par défaut pour toutes les API
         $middleware->throttleApi();
+        $middleware->redirectGuestsTo(fn ($request) => $request->is("api/*") ? null : "/login");
         $middleware->prependToPriorityList(
             \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
             \App\Http\Middleware\SanctumCookieAuth::class,
@@ -38,7 +39,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->shouldRenderJsonWhen(
+            fn ($request, $exception) => $request->is('api/*') || $request->expectsJson()
+        );
     })
     ->withCommands([
         ValidateEnvCommand::class,

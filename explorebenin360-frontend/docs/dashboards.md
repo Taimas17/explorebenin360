@@ -1,9 +1,7 @@
 # Dashboards (Traveler, Provider, Admin)
 
-This document summarizes the dashboard pages, routes, key components, and data contracts. Where backend endpoints are not yet available, stubbed services are used with a development feature flag.
-
-Feature flag
-- VITE_USE_STUBS=true will make typed services return mock data instead of calling the API.
+Bookings, messages and provider management always call the Laravel API.
+Only browser tests in `e2e/` intercept API calls. See `../../docs/integration.md` for the SQLite integration suite.
 
 Shared components
 - BrandBanner — page headers with on-brand images
@@ -46,7 +44,7 @@ Traveler (requires auth)
 - /dashboard/reservations — list with filters (upcoming/past/all), receipt link when available
 - /dashboard/reservations/:id — detail with cancel action (if allowed)
 - /dashboard/favorites — saved places/stays/articles; EmptyState favorites
-- /dashboard/messages — threads list, conversation view; stubbed service
+- /dashboard/messages — threads list, conversation view via Laravel
 
 Provider (requires auth)
 - /provider — ProviderDashboard: KPIs (total, confirmed, gross, net, commission) and a chart with 7/30/90d filter
@@ -54,7 +52,7 @@ Provider (requires auth)
 - /provider/offers — list with status toggle; create button
 - /provider/offers/new — create form (static-first, URL fields)
 - /provider/offers/:id — edit form + simple gallery management
-- /provider/calendar — availability viewer with month/week toggle; block-out dates (stub update)
+- /provider/calendar — availability viewer with month/week toggle; block-out dates (Laravel API)
 - /provider/earnings — payouts table; Export CSV (client-side)
 
 Admin (requires auth)
@@ -77,8 +75,7 @@ Data contracts
 
 Backend integration
 - Reuses axios client (src/lib/api.ts) with base URL VITE_API_BASE_URL or /api/v1
-- Where endpoints exist, services call them; otherwise return stubs with TODO comments
-- TODO endpoints (to confirm/implement):
+- Laravel endpoints
   - GET /bookings (traveler)
   - GET /provider/offerings, POST /provider/offerings, PATCH /provider/offerings/:id
   - PATCH /admin/providers/:id/approve and /reject

@@ -36,6 +36,7 @@ class DatabaseSeeder extends Seeder
             $p = User::factory()->create([
                 'name' => "Provider $i",
                 'email' => "provider$i@example.com",
+                'provider_status' => 'approved',
             ]);
             $p->assignRole('provider');
             $providers[] = $p;

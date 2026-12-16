@@ -182,12 +182,15 @@ class AnalyticsService
             default => '%Y-%m-%d',
         };
         
+        $bucket = DB::connection()->getDriverName() === 'sqlite'
+            ? "strftime('$dateFormat', created_at)"
+            : "DATE_FORMAT(created_at, '$dateFormat')";
         $series = [];
         
         switch ($metric) {
             case 'users':
                 $data = DB::table('users')
-                    ->selectRaw("DATE_FORMAT(created_at, '$dateFormat') as date, COUNT(*) as value")
+                    ->selectRaw("{$bucket} as date, COUNT(*) as value")
                     ->whereBetween('created_at', [$start, $end])
                     ->groupBy('date')
                     ->orderBy('date')
@@ -197,7 +200,7 @@ class AnalyticsService
                 
             case 'bookings':
                 $data = DB::table('bookings')
-                    ->selectRaw("DATE_FORMAT(created_at, '$dateFormat') as date, COUNT(*) as value")
+                    ->selectRaw("{$bucket} as date, COUNT(*) as value")
                     ->whereBetween('created_at', [$start, $end])
                     ->groupBy('date')
                     ->orderBy('date')
@@ -207,7 +210,7 @@ class AnalyticsService
                 
             case 'revenue':
                 $data = DB::table('bookings')
-                    ->selectRaw("DATE_FORMAT(created_at, '$dateFormat') as date, COALESCE(SUM(amount), 0) as value")
+                    ->selectRaw("{$bucket} as date, COALESCE(SUM(amount), 0) as value")
                     ->where('status', 'confirmed')
                     ->whereBetween('created_at', [$start, $end])
                     ->groupBy('date')
@@ -218,7 +221,7 @@ class AnalyticsService
                 
             case 'favorites':
                 $data = DB::table('favorites')
-                    ->selectRaw("DATE_FORMAT(created_at, '$dateFormat') as date, COUNT(*) as value")
+                    ->selectRaw("{$bucket} as date, COUNT(*) as value")
                     ->whereBetween('created_at', [$start, $end])
                     ->groupBy('date')
                     ->orderBy('date')

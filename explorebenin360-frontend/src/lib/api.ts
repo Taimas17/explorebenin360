@@ -54,7 +54,9 @@ api.interceptors.response.use(
 )
 
 const get = async <T>(url: string, params?: Record<string, any>) => {
-  const { data } = await api.get<T>(url, { params })
+  // Laravel accepts 0 and 1 for boolean query parameters.
+  const query = Object.entries(params ?? {}).map(([k, v]) => [k, typeof v === 'boolean' ? Number(v) : v])
+  const { data } = await api.get<T>(url, { params: Object.fromEntries(query) })
   return data
 }
 const post = async <T>(url: string, body?: any) => {

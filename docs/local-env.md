@@ -21,7 +21,6 @@ Frontend (Vite + Vue):
 - API base URL
   - Create explorebenin360-frontend/.env.local
     VITE_API_BASE_URL=/api/v1
-    VITE_USE_STUBS=false
 - Media (optional Cloudinary transforms)
   - VITE_CLOUDINARY_CLOUD_NAME= (leave empty for local)
 

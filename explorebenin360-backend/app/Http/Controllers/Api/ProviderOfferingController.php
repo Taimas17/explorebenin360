@@ -184,26 +184,40 @@ class ProviderOfferingController extends Controller
             ->whereNull('deleted_at')
             ->first();
 
-        $bookingsStats = DB::table('bookings')
+        $bookings = DB::table('bookings')
             ->join('offerings', 'bookings.offering_id', '=', 'offerings.id')
-            ->where('offerings.provider_id', $user->id)
-            ->selectRaw('
-                COUNT(*) as total_bookings,
-                SUM(CASE WHEN bookings.status = "confirmed" THEN 1 ELSE 0 END) as confirmed_bookings,
-                COALESCE(SUM(CASE WHEN bookings.status = "confirmed" THEN bookings.amount ELSE 0 END), 0) as total_revenue,
-                COALESCE(SUM(CASE WHEN bookings.status = "confirmed" THEN bookings.commission_amount ELSE 0 END), 0) as total_commission
-            ')
+            ->where('offerings.provider_id', $user->id);
+
+        $bookingsStats = (clone $bookings)
+            ->selectRaw("COUNT(*) as total_bookings, COUNT(CASE WHEN bookings.status = 'confirmed' THEN 1 END) as confirmed_bookings")
             ->first();
+
+        $revenues = (clone $bookings)->where('bookings.status', 'confirmed')
+            ->groupBy('bookings.currency')
+            ->selectRaw('bookings.currency, SUM(bookings.amount) as gross, SUM(bookings.commission_amount) as commission')
+            ->get()->map(fn ($row) => [
+                'currency' => $row->currency,
+                'gross' => (float) $row->gross,
+                'net' => round($row->gross - $row->commission, 2),
+                'commission' => (float) $row->commission,
+            ]);
+        $single = $revenues->count() === 1 ? $revenues->first() : null;
+
+        $series = (clone $bookings)
+            ->selectRaw('DATE(bookings.created_at) as date, COUNT(*) as value')
+            ->groupByRaw('DATE(bookings.created_at)')->orderBy('date')->get();
 
         return response()->json([
             'data' => [
+                'timeseries' => $series,
+                'revenues' => $revenues,
                 'offerings_count' => $offeringsStats->total ?? 0,
                 'published_count' => $offeringsStats->published ?? 0,
                 'total_bookings' => $bookingsStats->total_bookings ?? 0,
                 'confirmed_bookings' => $bookingsStats->confirmed_bookings ?? 0,
-                'total_revenue' => (float) ($bookingsStats->total_revenue ?? 0),
-                'total_commission' => (float) ($bookingsStats->total_commission ?? 0),
-                'net_earnings' => (float) (($bookingsStats->total_revenue ?? 0) - ($bookingsStats->total_commission ?? 0)),
+                'total_revenue' => $single['gross'] ?? ($revenues->isEmpty() ? 0 : null),
+                'total_commission' => $single['commission'] ?? ($revenues->isEmpty() ? 0 : null),
+                'net_earnings' => $single['net'] ?? ($revenues->isEmpty() ? 0 : null),
             ]
         ]);
     }
