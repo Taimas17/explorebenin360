@@ -77,9 +77,9 @@ async function submitContact() {
   if (!item.value?.offering?.provider?.id) return
   loading.value = true
   try {
-    await createThread({ subject: form.value.subject, provider_id: item.value.offering.provider.id, booking_id: item.value.id, initial_message: form.value.initial_message })
+    const thread = await createThread({ subject: form.value.subject, provider_id: item.value.offering.provider.id, booking_id: item.value.id, initial_message: form.value.initial_message })
     modals.value.contact = false
-    router.push('/dashboard/messages')
+    router.push('/dashboard/messages/' + thread.id)
   } finally { loading.value = false }
 }
 </script>

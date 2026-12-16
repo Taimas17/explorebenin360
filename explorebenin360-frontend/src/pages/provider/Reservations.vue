@@ -3,27 +3,31 @@
     <Alert v-if="$route.query.guard==='access_denied'" type="error" class="mb-4">{{ t('guards.access_denied') }}</Alert>
     <BrandBanner :src="banner" alt="" :title="t('provider.reservations')" class="mb-6" />
 
-    <div class="grid md:grid-cols-4 gap-3 mb-6" v-if="!loading">
+    <div class="grid md:grid-cols-4 gap-3 mb-6" v-if="!loading && !error">
       <div class="rounded-md border border-black/10 dark:border-white/10 p-4">
         <div class="text-xs text-[color:var(--color-text-muted)]">{{ t('provider.summary.total_bookings') }}</div>
-        <div class="text-xl font-semibold">{{ totals.total }}</div>
+        <div class="text-xl font-semibold">{{ total }}</div>
       </div>
       <div class="rounded-md border border-black/10 dark:border-white/10 p-4">
         <div class="text-xs text-[color:var(--color-text-muted)]">{{ t('provider.summary.confirmed_bookings') }}</div>
-        <div class="text-xl font-semibold">{{ totals.confirmed }}</div>
+        <div class="text-xl font-semibold">{{ confirmed }}</div>
       </div>
       <div class="rounded-md border border-black/10 dark:border-white/10 p-4">
         <div class="text-xs text-[color:var(--color-text-muted)]">{{ t('provider.summary.gross_amount') }}</div>
-        <div class="text-xl font-semibold">{{ currency }} {{ formatNumber(totals.gross) }}</div>
+        <div v-if="!amounts.length">0</div>
+        <div v-for="row in amounts" :key="row.currency" class="text-xl font-semibold">{{ row.currency }} {{ formatNumber(row.gross) }}</div>
       </div>
       <div class="rounded-md border border-black/10 dark:border-white/10 p-4">
         <div class="text-xs text-[color:var(--color-text-muted)]">{{ t('provider.summary.net_earnings') }}</div>
-        <div class="text-xl font-semibold">{{ currency }} {{ formatNumber(totals.net) }}</div>
-        <div class="text-[10px] text-[color:var(--color-text-muted)]">{{ t('provider.summary.commission_total') }}: {{ currency }} {{ formatNumber(totals.commission) }}</div>
+        <div v-if="!amounts.length">0</div>
+        <div v-for="row in amounts" :key="row.currency">
+          <div class="text-xl font-semibold">{{ row.currency }} {{ formatNumber(row.gross - row.commission) }}</div>
+          <div class="text-xs">{{ t('provider.summary.commission_total') }} · {{ row.currency }} {{ formatNumber(row.commission) }}</div>
+        </div>
       </div>
     </div>
 
-    <div class="flex items-center gap-2 mb-4">
+    <div class="flex flex-wrap items-center gap-2 mb-4">
       <Alert v-if="$route.query.reason==='login_required'" type="info" class="mr-2">{{ t('guards.login_required') }}</Alert>
       <label class="text-xs text-[color:var(--color-text-muted)]">{{ t('filters.status') }}</label>
       <select v-model="status" class="text-sm rounded-md border border-black/10 dark:border-white/10 bg-transparent px-2 py-1 focus-ring">
@@ -37,7 +41,10 @@
       <button @click="load()" class="btn-base focus-ring h-9 px-3 rounded-md border border-black/10 dark:border-white/10">{{ t('filters.apply') }}</button>
     </div>
 
-    <div v-if="loading" class="text-sm text-[color:var(--color-text-muted)]">{{ t('common.loading') }}</div>
+    <div v-if="error" role="alert" class="py-4">
+      {{ error }} <button class="underline" @click="load()">Réessayer</button>
+    </div>
+    <div v-else-if="loading" class="text-sm text-[color:var(--color-text-muted)]">{{ t('common.loading') }}</div>
     <div v-else>
       <EmptyState v-if="items.length === 0" variant="bookings" :title="t('provider.no_reservations')" />
       <div v-else class="space-y-3">
@@ -58,12 +65,15 @@
         </div>
       </div>
     </div>
+    <BookingPages v-if="!loading && !error" :page="page" :last="last" @go="go" />
   </div>
 </template>
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed } from 'vue'
+import BookingPages from '@/components/ui/BookingPages.vue'
+import { useBookingPage } from '@/composables/useBookingPage'
 import { useI18n } from 'vue-i18n'
-import { providerBookingsService, providerUpdateBookingStatus } from '@/lib/services/bookings'
+import { providerUpdateBookingStatus } from '@/lib/services/bookings'
 import BrandBanner from '@/components/ui/BrandBanner.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
@@ -71,10 +81,6 @@ import Alert from '@/components/ui/Alert.vue'
 import providerHeader from '@/assets/brand/images/dashboard/provider/header.png'
 
 const { t } = useI18n()
-const items = ref([])
-const loading = ref(false)
-const currency = 'XOF'
-const totals = ref({ total: 0, confirmed: 0, gross: 0, commission: 0, net: 0 })
 const banner = providerHeader
 const statuses = ['pending','authorized','confirmed','cancelled','refunded']
 const status = ref('')
@@ -83,34 +89,21 @@ const to = ref('')
 
 const formatNumber = (n) => new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)
 
-onMounted(load)
+const { items, loading, page, last, error, load, go, total, amounts } = useBookingPage('/provider/bookings', () => ({
+  status: status.value, from: from.value, to: to.value,
+}))
+const confirmed = computed(() => amounts.value.reduce((sum, row) => sum + Number(row.confirmed), 0))
 
-async function load() {
-  loading.value = true
+async function update(id, next) {
   try {
-    items.value = await providerBookingsService({ status: status.value || undefined, from: from.value || undefined, to: to.value || undefined })
-    computeTotals()
-  } finally { loading.value = false }
+    await providerUpdateBookingStatus(id, next)
+  } catch (err) {
+    alert(err.response?.data?.message || 'Mise à jour impossible')
+  } finally {
+    await go(page.value)
+  }
 }
-
-async function accept(id) {
-  const i = items.value.findIndex(b => b.id === id); if (i<0) return
-  const prev = { ...items.value[i] }; items.value[i] = { ...items.value[i], status: 'authorized' }
-  try { await providerUpdateBookingStatus(id, 'authorized') } catch (e) { items.value[i] = prev }
-}
-async function refuse(id) {
-  const i = items.value.findIndex(b => b.id === id); if (i<0) return
-  const prev = { ...items.value[i] }; items.value[i] = { ...items.value[i], status: 'cancelled' }
-  try { await providerUpdateBookingStatus(id, 'cancelled') } catch (e) { items.value[i] = prev }
-}
-async function cancel(id) { return refuse(id) }
-
-function computeTotals() {
-  const all = items.value
-  const confirmed = all.filter(b => b.status === 'confirmed')
-  const gross = confirmed.reduce((sum, b) => sum + Number(b.amount || 0), 0)
-  const commission = confirmed.reduce((sum, b) => sum + Number(b.commission_amount || 0), 0)
-  const net = gross - commission
-  totals.value = { total: all.length, confirmed: confirmed.length, gross, commission, net }
-}
+const accept = id => update(id, 'authorized')
+const refuse = id => update(id, 'cancelled')
+const cancel = refuse
 </script>

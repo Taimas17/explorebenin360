@@ -77,7 +77,7 @@ const routes = [
   { path: '/dashboard/reservations', name: 'reservations', component: TravelerReservations, meta: { requiresAuth: true, roles: ['traveler'] } },
   { path: '/dashboard/reservations/:id', name: 'reservation-detail', component: TravelerReservationDetail, meta: { requiresAuth: true, roles: ['traveler'] } },
   { path: '/dashboard/favorites', name: 'favorites', component: TravelerFavorites, meta: { requiresAuth: true, roles: ['traveler'] } },
-  { path: '/dashboard/messages', name: 'messages', component: TravelerMessages, meta: { requiresAuth: true, roles: ['traveler'] } },
+  { path: '/dashboard/messages/:threadId(\\d+)?', name: 'messages', component: TravelerMessages, meta: { requiresAuth: true, roles: ['traveler', 'provider'] } },
 
   // Provider
   { path: '/provider', name: 'provider-dashboard', component: ProviderDashboard, meta: { requiresAuth: true, requiresProvider: true } },

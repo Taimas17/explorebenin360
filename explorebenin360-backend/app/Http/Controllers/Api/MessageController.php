@@ -7,9 +7,21 @@ use Illuminate\Http\Request;
 use App\Models\MessageThread;
 use App\Models\Message;
 use App\Models\User;
+use App\Models\Booking;
+use App\Models\Offering;
 
 class MessageController extends Controller
 {
+    public function providers(Request $request)
+    {
+        $providers = User::active()->where('provider_status', 'approved')
+            ->whereKeyNot($request->user()->id)
+            ->whereHas('offerings', fn ($query) => $query->where('status', 'published'))
+            ->orderBy('business_name')->orderBy('name')->get(['id', 'name', 'business_name']);
+
+        return response()->json(['data' => $providers]);
+    }
+
     public function listThreads(Request $request)
     {
         $data = $request->validate([
@@ -29,10 +41,12 @@ class MessageController extends Controller
                 'traveler:id,name',
                 'provider:id,name,business_name',
                 'messages' => function($q) {
-                    $q->latest('created_at')->limit(1);
+                    $q->latest('created_at')->latest('id')->limit(1);
                 }
             ])
-            ->orderByDesc('last_message_at');
+            ->withCount(['messages as unread_count' => fn ($q) => $q
+                ->where('sender_id', '!=', $userId)->whereNull('read_at')])
+            ->orderByDesc('last_message_at')->orderByDesc('id');
         
         if (isset($data['status'])) {
             $query->where('status', $data['status']);
@@ -54,8 +68,8 @@ class MessageController extends Controller
                     'name' => $thread->provider->name,
                     'business_name' => $thread->provider->business_name,
                 ],
-                'unread_count' => $thread->getUnreadCountForUser($userId),
-                'last_message_preview' => $thread->getLastMessagePreview(),
+                'unread_count' => $thread->unread_count,
+                'last_message_preview' => \Illuminate\Support\Str::limit($thread->messages->first()?->body ?? '', 100),
                 'last_message_at' => $thread->last_message_at?->toISOString(),
                 'created_at' => $thread->created_at->toISOString(),
             ];
@@ -76,18 +90,19 @@ class MessageController extends Controller
     {
         $thread = MessageThread::with([
             'messages.sender:id,name',
-            'traveler',
-            'provider',
+            'traveler:id,name',
+            'provider:id,name,business_name',
             'booking',
             'offering'
         ])->findOrFail($id);
         
         $this->authorize('view', $thread);
         
-        $thread->messages()
-            ->where('sender_id', '!=', $request->user()->id)
-            ->whereNull('read_at')
-            ->update(['read_at' => now()]);
+        if (in_array($request->user()->id, [$thread->traveler_id, $thread->provider_id], true)) {
+            $thread->messages()->whereKey($thread->messages->modelKeys())
+                ->where('sender_id', '!=', $request->user()->id)
+                ->whereNull('read_at')->update(['read_at' => now()]);
+        }
         
         return response()->json([
             'data' => [
@@ -138,10 +153,21 @@ class MessageController extends Controller
         ]);
         
         $provider = User::findOrFail($data['provider_id']);
-        if (!method_exists($provider, 'isProvider') || !$provider->isProvider()) {
+        if (!$provider->isProvider() || $provider->account_status !== 'active' || $provider->is($request->user())) {
             return response()->json(['message' => 'User is not a provider'], 422);
         }
         
+        if (isset($data['booking_id'])) {
+            $booking = Booking::where('user_id', $request->user()->id)
+                ->whereHas('offering', fn ($q) => $q->where('provider_id', $provider->id))
+                ->find($data['booking_id']);
+            abort_unless($booking && (!isset($data['offering_id']) ||
+                (int) $data['offering_id'] === $booking->offering_id), 422, 'Réservation incompatible.');
+        } elseif (isset($data['offering_id'])) {
+            abort_unless(Offering::where('provider_id', $provider->id)
+                ->where('status', 'published')->whereKey($data['offering_id'])->exists(), 422, 'Offre indisponible.');
+        }
+
         $thread = MessageThread::create([
             'subject' => $data['subject'],
             'traveler_id' => $request->user()->id,
@@ -159,7 +185,7 @@ class MessageController extends Controller
         
         $provider->notify(new \App\Notifications\MessageReceivedNotification($thread, $message));
         
-        return response()->json(['data' => $thread->load('traveler', 'provider')], 201);
+        return response()->json(['data' => $thread->load('traveler:id,name', 'provider:id,name,business_name')], 201);
     }
 
     public function reply(Request $request, int $id)

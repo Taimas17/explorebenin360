@@ -5,7 +5,7 @@ import { getFavorites, addFavorite, removeFavorite } from '@/lib/api'
 
 export type FavType = 'destination' | 'hebergement' | 'article' | 'guide'
 
-const LOCAL_KEY = 'eb360:favorites'
+const LOCAL_KEY = 'eb360:favorites:guest'
 
 const emptySets = () => ({
   destination: new Set<number>(),
@@ -27,9 +27,9 @@ export const useFavoritesStore = defineStore('favorites', {
       const auth = useAuthStore()
       if (auth.isAuthenticated) this.syncOnLogin().catch(() => {})
     },
-    load() {
+    load(key = LOCAL_KEY) {
       try {
-        const raw = typeof window !== 'undefined' ? localStorage.getItem(LOCAL_KEY) : null
+        const raw = typeof window !== 'undefined' ? localStorage.getItem(key) : null
         if (raw) {
           const parsed = JSON.parse(raw) as { [K in FavType]?: number[] }
           const next = emptySets()
@@ -43,6 +43,7 @@ export const useFavoritesStore = defineStore('favorites', {
       this.loaded = true
     },
     save() {
+      if (useAuthStore().isAuthenticated) return
       try {
         const obj: Record<string, number[]> = {}
         ;(['destination','hebergement','article','guide'] as FavType[]).forEach((t) => {
@@ -65,55 +66,64 @@ export const useFavoritesStore = defineStore('favorites', {
       this.save()
 
       const auth = useAuthStore()
-      if (!auth.isAuthenticated || !this.usingServer) return
-
+      const owner = auth.user?.id
+      if (!owner) return
       try {
         if (wasFav) await removeFavorite(type, id)
         else await addFavorite(type, id)
-      } catch (e: any) {
-        if (e?.response?.status === 404) {
-          this.usingServer = false
-          return
-        }
-        // On other server errors, keep optimistic state and fallback silently
+      } catch {
+        if (auth.user?.id !== owner) return
+        if (wasFav) this.items[type].add(id)
+        else this.items[type].delete(id)
       }
     },
     async syncOnLogin() {
       const auth = useAuthStore()
-      if (!auth.isAuthenticated) return
+      const owner = auth.user?.id
+      if (!owner) return
+      this.$reset()
+      const pendingKey = LOCAL_KEY + ':pending:' + owner
+      this.load(pendingKey)
+      const guest = this.items
+      this.items = emptySets()
+      this.load()
+      for (const type of Object.keys(guest) as FavType[]) {
+        for (const id of this.items[type]) guest[type].add(id)
+      }
+      this.items = emptySets()
+      const persistPending = () => {
+        try {
+          const entries = Object.entries(guest).map(([type, ids]) => [type, Array.from(ids)] as const)
+          if (entries.some(([, ids]) => ids.length)) localStorage.setItem(pendingKey, JSON.stringify(Object.fromEntries(entries)))
+          else localStorage.removeItem(pendingKey)
+        } catch {}
+      }
+      persistPending()
+      try { localStorage.removeItem(LOCAL_KEY) } catch {}
       try {
-        const res: any = await getFavorites()
-        const server: Record<FavType, number[]> = res?.data || { destination: [], hebergement: [], article: [], guide: [] }
-        const merged = emptySets()
-        ;(['destination','hebergement','article','guide'] as FavType[]).forEach((t) => {
-          const localArr = Array.from(this.items[t])
-          const union = new Set<number>([...server[t] || [], ...localArr])
-          merged[t] = union
-        })
-        this.items = merged
-        this.save()
-        // Push missing local-only to server
-        for (const t of ['destination','hebergement','article','guide'] as FavType[]) {
-          const s = new Set(server[t] || [])
-          for (const id of this.items[t]) {
-            if (!s.has(id)) {
-              try { await addFavorite(t, id) } catch {}
+        const { data } = await getFavorites()
+        if (auth.user?.id !== owner) return
+        for (const type of Object.keys(guest) as FavType[]) {
+          for (const id of data[type] || []) this.items[type].add(id)
+        }
+        for (const type of Object.keys(guest) as FavType[]) {
+          for (const id of guest[type]) {
+            if (auth.user?.id !== owner) return
+            if (!this.isFav(type, id)) await this.toggle(type, id)
+            if (auth.user?.id !== owner) return
+            if (this.isFav(type, id)) {
+              guest[type].delete(id)
+              persistPending()
             }
           }
         }
-        this.usingServer = true
-      } catch (e: any) {
-        if (e?.response?.status === 404) {
-          this.usingServer = false
-          return
-        }
-        // Other errors: keep local only
-        this.usingServer = false
+      } catch {
+        if (auth.user?.id === owner) this.usingServer = false
       }
     },
     onLogout() {
-      // Keep local favorites; nothing to do besides ensuring local is saved
-      this.save()
+      this.$reset()
+      this.load()
     }
   }
 })

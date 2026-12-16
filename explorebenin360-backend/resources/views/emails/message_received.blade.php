@@ -11,9 +11,9 @@
       <p>{{ __('Vous avez reçu un nouveau message concernant') }}: <strong>{{ $thread->subject }}</strong></p>
       
       <div style="background: #f8f9fa; padding: 15px; border-radius: 5px; margin: 20px 0;">
-        <p><strong>{{ __('De') }}:</strong> {{ $message->sender->name }}</p>
+        <p><strong>{{ __('De') }}:</strong> {{ $threadMessage->sender->name }}</p>
         <p style="margin-top: 10px;"><strong>{{ __('Message') }}:</strong></p>
-        <p style="white-space: pre-wrap;">{{ \Illuminate\Support\Str::limit($message->body, 200) }}</p>
+        <p style="white-space: pre-wrap;">{{ \Illuminate\Support\Str::limit($threadMessage->body, 200) }}</p>
       </div>
       
       <p style="margin-top: 20px;">

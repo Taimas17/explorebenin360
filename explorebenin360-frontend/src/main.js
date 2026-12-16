@@ -20,12 +20,9 @@ const authStore = useAuthStore()
 const favoritesStore = useFavoritesStore()
 
 favoritesStore.init()
-const session = authStore.init()
+authStore.init()
 
 app.use(router)
 
-session.then(() => {
-  if (authStore.isAuthenticated) favoritesStore.syncOnLogin().catch(console.error)
-})
 
 app.mount('#app')

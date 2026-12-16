@@ -17,7 +17,7 @@ export const useAuthStore = defineStore('auth', {
   },
   actions: {
     init() {
-      this.sessionReady = this.fetchMe()
+      this.sessionReady = this.fetchMe().then(() => useFavoritesStore().syncOnLogin())
       return this.sessionReady
     },
     async register(payload: { name: string; email: string; password: string; password_confirmation: string }) {

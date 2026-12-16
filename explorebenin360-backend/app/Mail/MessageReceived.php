@@ -17,8 +17,8 @@ class MessageReceived extends Mailable
 
     public function __construct(MessageThread $thread, Message $message)
     {
-        $this->thread = $thread->load('traveler', 'provider');
-        $this->message = $message->load('sender');
+        $this->thread = $thread->load('traveler:id,name', 'provider:id,name,business_name');
+        $this->message = $message->load('sender:id,name');
     }
 
     public function build()
@@ -27,7 +27,7 @@ class MessageReceived extends Mailable
         return $this->subject($subject)
             ->view('emails.message_received', [
                 'thread' => $this->thread,
-                'message' => $this->message,
+                'threadMessage' => $this->message,
             ]);
     }
 }

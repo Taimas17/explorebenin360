@@ -119,6 +119,8 @@
     "past": "Past",
     "all": "All",
     "view_receipt": "View receipt",
+    "subject": "Subject",
+    "message": "Message",
     "threads": "Threads",
     "pick_thread": "Pick a thread to view messages",
     "send_message": "Send message",

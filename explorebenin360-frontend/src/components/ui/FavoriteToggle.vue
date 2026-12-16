@@ -38,8 +38,8 @@ const btnClass = computed(() => [
 
 const iconClass = computed(() => props.size === 'sm' ? 'h-4 w-4' : 'h-5 w-5')
 
-function onToggle() {
-  fav.toggle(props.type, props.id, props.entity)
-  emit('change', !checked.value)
+async function onToggle() {
+  await fav.toggle(props.type, props.id, props.entity)
+  emit('change', checked.value)
 }
 </script>

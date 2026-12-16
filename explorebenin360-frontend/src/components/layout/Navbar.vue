@@ -130,7 +130,8 @@ import { useAuthStore } from '@/stores/auth'
 const { t, locale } = useI18n()
 const auth = useAuthStore()
 const isAuthenticated = computed(() => auth.isAuthenticated)
-const logout = () => auth.logout()
+const router = useRouter()
+const logout = async () => { await auth.logout(); await router.replace('/') }
 
 const scrolled = ref(false)
 

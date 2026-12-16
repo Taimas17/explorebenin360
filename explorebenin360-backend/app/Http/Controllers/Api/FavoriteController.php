@@ -28,7 +28,18 @@ class FavoriteController extends Controller
             'guide' => $favorites->get('guide', []),
         ];
 
-        return response()->json(['data' => $grouped]);
+        $result = ['data' => $grouped];
+        if ($request->query('include') === 'items') {
+            $fields = ['id', 'title', 'slug', 'cover_image_url'];
+            $result['items'] = [
+                'places' => Place::whereIn('id', $grouped['destination'])->where('status', 'published')->get($fields),
+                'accommodations' => Accommodation::whereIn('id', $grouped['hebergement'])->where('status', 'published')->get($fields),
+                'articles' => Article::whereIn('id', $grouped['article'])->where('status', 'published')->get($fields),
+                'guides' => Guide::whereIn('id', $grouped['guide'])->where('status', 'published')->get(['id', 'name', 'avatar_url']),
+            ];
+        }
+
+        return response()->json($result);
     }
 
     public function store(Request $request)

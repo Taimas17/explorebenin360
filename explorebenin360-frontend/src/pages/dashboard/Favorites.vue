@@ -2,15 +2,8 @@
   <div class="container-px mx-auto py-8">
     <BrandBanner :src="banner" alt="" :title="t('dashboard.favorites')" class="mb-6" />
 
-    <div class="flex items-center justify-between mb-4">
-      <div class="flex gap-2">
-        <RouterLink to="/dashboard/reservations" class="btn-base focus-ring h-9 px-3 rounded-md border border-black/10 dark:border-white/10">{{ t('dashboard.my_reservations') }}</RouterLink>
-        <RouterLink to="/dashboard/messages" class="btn-base focus-ring h-9 px-3 rounded-md border border-black/10 dark:border-white/10">{{ t('dashboard.messages') }}</RouterLink>
-      </div>
-      <RouterLink to="/profile" class="btn-base focus-ring h-9 px-3 rounded-md text-white" :style="{ backgroundColor: 'var(--color-primary)' }">{{ t('dashboard.update_profile') }}</RouterLink>
-    </div>
-
-    <div v-if="loading" class="text-sm text-[color:var(--color-text-muted)]">{{ t('common.loading') }}</div>
+    <p v-if="failed" role="alert">{{ locale === 'fr' ? 'Favoris indisponibles' : 'Favorites unavailable' }}</p>
+    <div v-else-if="loading" class="text-sm text-[color:var(--color-text-muted)]">{{ t('common.loading') }}</div>
     <div v-else>
       <EmptyState v-if="totalCount === 0" variant="favorites" :title="t('dashboard.no_favorites')">
         <RouterLink to="/explorer" class="btn-base focus-ring h-9 px-3 rounded-md text-white" :style="{ backgroundColor: 'var(--color-primary)' }">{{ t('dashboard.explore_now') }}</RouterLink>
@@ -108,21 +101,30 @@ import AvatarFallback from '@/components/ui/AvatarFallback.vue'
 import { fetchFavorites } from '@/lib/services/favorites'
 import travelerHeader from '@/assets/brand/images/dashboard/traveler/header.png'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const banner = travelerHeader
+import { useFavoritesStore } from '@/stores/favorites'
+const fav = useFavoritesStore()
+const failed = ref(false)
 const thumbs = {
-  destination: '/src/assets/brand/images/thumbs/destination-thumb.png',
-  hebergement: '/src/assets/brand/images/thumbs/hebergement-thumb.png',
-  article: '/src/assets/brand/images/thumbs/article-thumb.png',
-  guide: '/src/assets/brand/images/thumbs/guide-thumb.png',
+  destination: new URL('../../assets/brand/images/thumbs/destination-thumb.webp', import.meta.url).href,
+  hebergement: new URL('../../assets/brand/images/thumbs/hebergement-thumb.webp', import.meta.url).href,
+  article: new URL('../../assets/brand/images/thumbs/article-thumb.webp', import.meta.url).href,
+  guide: new URL('../../assets/brand/images/thumbs/guide-thumb.webp', import.meta.url).href,
 }
 
-const data = ref({ places: [], accommodations: [], articles: [], guides: [] })
-const loading = ref(false)
+const items = ref({ places: [], accommodations: [], articles: [], guides: [] })
+const data = computed(() => ({
+  places: items.value.places.filter(p => fav.isFav('destination', p.id)),
+  accommodations: items.value.accommodations.filter(h => fav.isFav('hebergement', h.id)),
+  articles: items.value.articles.filter(a => fav.isFav('article', a.id)),
+  guides: items.value.guides.filter(g => fav.isFav('guide', g.id)),
+}))
+const loading = ref(true)
 const totalCount = computed(() => data.value.places.length + data.value.accommodations.length + data.value.articles.length + data.value.guides.length)
 
 onMounted(async () => {
   loading.value = true
-  try { data.value = await fetchFavorites() } finally { loading.value = false }
+  try { if (!fav.usingServer) await fav.syncOnLogin(); if (!fav.usingServer) throw new Error(); items.value = await fetchFavorites() } catch { failed.value = true } finally { loading.value = false }
 })
 </script>

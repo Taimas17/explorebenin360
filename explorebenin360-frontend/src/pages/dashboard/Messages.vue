@@ -6,7 +6,7 @@
       <div class="text-xs text-[color:var(--color-text-muted)] inline-flex items-center gap-1">
         <Icon name="Mail" class="h-4 w-4"/> {{ totalUnread }}
       </div>
-      <button @click="openNewMessage" class="btn-base focus-ring h-9 px-3 rounded-md text-white" :style="{ backgroundColor: 'var(--color-primary)' }">{{ t('dashboard.new_message') || 'Nouveau message' }}</button>
+      <button v-if="auth.hasRole('traveler')" @click="openNewMessage" class="btn-base focus-ring h-9 px-3 rounded-md text-white" :style="{ backgroundColor: 'var(--color-primary)' }">{{ t('messages.new_thread') || 'Nouveau message' }}</button>
     </div>
 
     <div class="grid md:grid-cols-3 gap-4">
@@ -32,6 +32,7 @@
             </button>
           </li>
         </ul>
+        <button v-if="page < lastPage" class="p-3 underline" @click="load(page + 1)">{{ locale === 'fr' ? 'Voir plus' : 'Load more' }}</button>
       </div>
 
       <div class="md:col-span-2 border border-black/10 dark:border:white/10 rounded-md p-3 flex flex-col">
@@ -52,8 +53,8 @@
               <div class="text-sm whitespace-pre-line">{{ m.body }}</div>
             </div>
           </div>
-          <form class="mt-3 flex gap-2" @submit.prevent="onSend" aria-label="{{ t('dashboard.send_message') }}">
-            <input v-model="draft" class="flex-1 rounded-md border border-black/10 dark:border:white/10 px-3 py-2 bg-transparent focus-ring" :placeholder="t('dashboard.type_message')" />
+          <form class="mt-3 flex gap-2" @submit.prevent="onSend" :aria-label="t('dashboard.send_message')" v-if="threadDetail?.status === 'open'">
+            <input v-model="draft" maxlength="5000" :disabled="sending" class="min-w-0 flex-1 rounded-md border border-black/10 dark:border:white/10 px-3 py-2 bg-transparent focus-ring" :placeholder="t('dashboard.type_message')" />
             <button :disabled="!activeId || !draft.trim() || sending" class="btn-base focus-ring h-10 px-4 rounded-md text-white" :style="{ backgroundColor: 'var(--color-primary)' }">
               <span v-if="sending"><Loader /></span>
               <span v-else>{{ t('dashboard.send') }}</span>
@@ -65,12 +66,16 @@
 
     <div v-if="modals.newMessage" class="fixed inset-0 z-50 flex items-center justify-center">
       <div class="absolute inset-0 bg-black/50" @click="modals.newMessage=false"></div>
-      <div class="relative bg-[color:var(--bg)] rounded-lg shadow-lg w-full max-w-md p-5">
-        <h3 class="text-lg font-semibold mb-3">{{ t('dashboard.new_message') || 'Nouveau message' }}</h3>
+      <div class="relative bg-[color:var(--surface)] rounded-lg shadow-lg w-full max-w-md p-5">
+        <h3 class="text-lg font-semibold mb-3">{{ t('messages.new_thread') || 'Nouveau message' }}</h3>
         <form @submit.prevent="createNewThread" class="space-y-3">
           <div>
-            <label class="block text-sm mb-1">Provider ID</label>
-            <input v-model.number="newForm.provider_id" type="number" required class="w-full rounded-md border border-black/10 dark:border:white/10 bg-transparent px-3 py-2 focus-ring" />
+            <p v-if="formError" role="alert">{{ formError }}</p>
+            <label for="recipient" class="block text-sm mb-1">{{ locale === 'fr' ? 'Prestataire' : 'Provider' }}</label>
+            <select id="recipient" v-model="newForm.provider_id" required class="w-full rounded-md border p-2 bg-[var(--surface)]">
+              <option disabled :value="null">—</option>
+              <option v-for="p in providers" :key="p.id" :value="p.id">{{ p.business_name || p.name }}</option>
+            </select>
           </div>
           <div>
             <label class="block text-sm mb-1">{{ t('dashboard.subject') || 'Sujet' }}</label>
@@ -100,11 +105,20 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import Loader from '@/components/ui/Loader.vue'
 import Icon from '@/components/ui/Icon.vue'
 import Alert from '@/components/ui/Alert.vue'
-import { listThreads, listMessages, sendMessage, createThread } from '@/lib/services/messages'
+import { sendMessage, createThread } from '@/lib/services/messages'
 import api from '@/lib/api'
 
-const { t } = useI18n()
-const banner = '/src/assets/brand/images/dashboard/traveler/header.png'
+import banner from '@/assets/brand/images/dashboard/traveler/header.png'
+import { useAuthStore } from '@/stores/auth'
+import { useRoute, useRouter } from 'vue-router'
+const { t, locale } = useI18n()
+const auth = useAuthStore()
+const route = useRoute()
+const router = useRouter()
+const providers = ref([])
+const formError = ref('')
+const page = ref(1)
+const lastPage = ref(1)
 
 const threads = ref([])
 const activeId = ref(null)
@@ -122,42 +136,61 @@ const newForm = ref({ subject: '', provider_id: null, initial_message: '' })
 const totalUnread = computed(() => threads.value.reduce((s, th) => s + (th.unread_count || 0), 0))
 const activeMessages = computed(() => (activeId.value ? (messages.value[activeId.value] || []) : []))
 
-onMounted(load)
+onMounted(() => load())
 
-async function load() {
+async function load(number = 1) {
   loading.value = true
   error.value = null
   try {
-    threads.value = await listThreads()
-    if (threads.value[0]) select(threads.value[0].id)
+    const { data } = await api.get('/messages/threads', { params: { page: number } })
+    threads.value = number === 1 ? data.data : threads.value.concat(data.data)
+    page.value = number
+    lastPage.value = data.meta.last_page
+    const id = Number(route.params.threadId) || threads.value[0]?.id
+    if (number === 1 && id) await select(id)
   } catch (e) {
-    error.value = e?.response?.data?.message || e.message || 'Error'
+    error.value = e.response?.data?.message || e.message
   } finally { loading.value = false }
 }
 
 async function select(id) {
   activeId.value = id
-  activeThread.value = threads.value.find(t => t.id === id) || null
+  draft.value = ''
+  threadDetail.value = null
+  activeThread.value = null
   try {
-    const res = await api.get(`/messages/threads/${id}`)
-    threadDetail.value = res.data?.data || null
-  } catch (e) { threadDetail.value = null }
-  if (!messages.value[id]) messages.value[id] = await listMessages(id)
+    const res = await api.get('/messages/threads/' + id)
+    if (activeId.value !== id) return
+    const detail = res.data.data
+    threadDetail.value = activeThread.value = detail
+    messages.value[id] = detail.messages
+    const th = threads.value.find(t => t.id === id)
+    if (th) th.unread_count = 0
+    await router.replace('/dashboard/messages/' + id)
+  } catch (e) { error.value = e.response?.data?.message || e.message }
 }
 
 async function onSend() {
-  if (!activeId.value || !draft.value.trim()) return
+  const id = activeId.value
+  if (!id || !draft.value.trim() || sending.value) return
   sending.value = true
   try {
-    const m = await sendMessage(activeId.value, draft.value.trim())
-    messages.value[activeId.value] = [...(messages.value[activeId.value] || []), m]
-    draft.value = ''
-  } finally { sending.value = false }
+    const m = await sendMessage(id, draft.value.trim())
+    messages.value[id].push(m)
+    if (activeId.value === id) draft.value = ''
+    const th = threads.value.find(t => t.id === id)
+    if (th) Object.assign(th, { last_message_preview: m.body.slice(0, 100), last_message_at: m.created_at })
+  } catch (e) { error.value = e.response?.data?.message || e.message }
+  finally { sending.value = false }
 }
 
-function openNewMessage() {
+async function openNewMessage() {
   newForm.value = { subject: '', provider_id: null, initial_message: '' }
+  formError.value = ''
   modals.value.newMessage = true
+  try {
+    providers.value = (await api.get('/messages/providers')).data.data
+  } catch (e) { formError.value = e.response?.data?.message || e.message }
 }
 
 async function createNewThread() {
@@ -165,10 +198,10 @@ async function createNewThread() {
   try {
     const th = await createThread({ ...newForm.value })
     modals.value.newMessage = false
+    await router.replace('/dashboard/messages/' + th.id)
     await load()
-    select(th.id)
   } catch (e) {
-    // no-op minimal
+    formError.value = e.response?.data?.message || e.message
   } finally { creating.value = false }
 }
 

@@ -77,6 +77,7 @@ Route::prefix('v1')->group(function () {
 
     // Messages - rate limiting standard (60/min)
     Route::middleware(['sanctum.cookie', 'auth:sanctum', 'account.active', 'throttle:api'])->prefix('messages')->group(function () {
+        Route::get('/providers', [MessageController::class, 'providers']);
         Route::get('/threads', [MessageController::class, 'listThreads']);
         Route::post('/threads', [MessageController::class, 'store']);
         Route::get('/threads/{id}', [MessageController::class, 'show']);

@@ -11,6 +11,7 @@ use App\Notifications\NewBookingNotification;
 use App\Services\BookingInventory;
 use App\Services\BookingReceipt;
 use App\Services\PaystackClient;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -74,16 +75,15 @@ class BookingController extends Controller
 
     public function myIndex(Request $request)
     {
-        $bookings = Booking::with([
+        $query = Booking::with([
             'offering:id,provider_id,title,slug,price,currency,cover_image_url',
             'offering.provider:id,name,business_name',
             'user:id,name,email',
         ])
         ->where('user_id', $request->user()->id)
-        ->orderByDesc('id')
-        ->paginate(20);
-
-        return BookingResource::collection($bookings);
+        ->orderByDesc('id');
+        $perPage = $this->filterBookings($request, $query);
+        return BookingResource::collection($query->paginate($perPage));
     }
 
     public function show(Request $request, int $id)
@@ -118,7 +118,11 @@ class BookingController extends Controller
         ->whereHas('offering', fn($q) => $q->where('provider_id', $user->id))
         ->orderByDesc('id');
 
-        return response()->json(['data' => $query->paginate(20)]);
+        $perPage = $this->filterBookings($request, $query);
+        $totals = (clone $query)->reorder()->without(['offering', 'user'])->where('status', 'confirmed')
+            ->selectRaw('currency, COUNT(*) as confirmed, SUM(amount) as gross, SUM(commission_amount) as commission')
+            ->groupBy('currency')->orderBy('currency')->get();
+        return response()->json(['data' => $query->paginate($perPage), 'totals' => $totals]);
     }
 
     public function adminIndex(Request $request)
@@ -128,11 +132,6 @@ class BookingController extends Controller
             return response()->json(['message' => 'Forbidden'], 403);
         }
 
-        $data = $request->validate([
-            'status' => ['nullable', 'in:pending,authorized,confirmed,cancelled,refunded'],
-            'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
-        ]);
-
         $query = Booking::with([
             'offering:id,provider_id,title,slug',
             'offering.provider:id,name,business_name',
@@ -140,12 +139,44 @@ class BookingController extends Controller
         ])
         ->orderByDesc('id');
 
+        $perPage = $this->filterBookings($request, $query);
+        $search = trim($request->validate(['q' => 'nullable|string|max:100'])['q'] ?? '');
+        if ($search !== '') {
+            $query->where(function (Builder $filter) use ($search) {
+                $filter->whereHas('offering', fn ($q) => $q->where('title', 'like', "%$search%"))
+                    ->orWhereHas('user', fn ($q) => $q->where('name', 'like', "%$search%"));
+                if (ctype_digit(ltrim($search, '#'))) {
+                    $filter->orWhere('id', (int) ltrim($search, '#'));
+                }
+            });
+        }
+        return response()->json(['data' => $query->paginate($perPage)]);
+    }
+
+    private function filterBookings(Request $request, Builder $query): int
+    {
+        $data = $request->validate([
+            'status' => 'nullable|in:pending,authorized,confirmed,cancelled,refunded',
+            'from' => 'nullable|date_format:Y-m-d',
+            'to' => 'nullable|date_format:Y-m-d'.($request->filled('from') ? '|after_or_equal:from' : ''),
+            'period' => 'nullable|in:all,past,upcoming',
+            'per_page' => 'nullable|integer|min:1|max:50',
+            'page' => 'nullable|integer|min:1',
+        ]);
         if (!empty($data['status'])) {
             $query->where('status', $data['status']);
         }
-
-        $perPage = $data['per_page'] ?? 20;
-        return response()->json(['data' => $query->paginate($perPage)]);
+        if (!empty($data['to'])) {
+            $query->whereDate('start_date', '<=', $data['to']);
+        }
+        if (!empty($data['from'])) {
+            $query->whereRaw('COALESCE(end_date, start_date) >= ?', [$data['from']]);
+        }
+        if (($data['period'] ?? 'all') !== 'all') {
+            $operator = $data['period'] === 'past' ? '<' : '>=';
+            $query->whereRaw("COALESCE(end_date, start_date) $operator ?", [today()->toDateString()]);
+        }
+        return $data['per_page'] ?? 20;
     }
 
     public function adminUpdate(Request $request, int $id, PaystackClient $paystack)
