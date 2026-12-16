@@ -9,12 +9,29 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Config;
-use Illuminate\Support\Facades\Log;
+use App\Models\Place;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
 class MediaController extends Controller
 {
+    public function panorama(Request $request)
+    {
+        $data = $request->validate(['place_id' => ['nullable', 'integer', 'min:1']]);
+        $item = Media::where('type', 'panorama')->where('model_type', Place::class)
+            ->whereIn('model_id', Place::where('status', 'published')->select('id'))
+            ->when(isset($data['place_id']), fn ($q) => $q->where('model_id', $data['place_id']))
+            ->latest('id')->first(['url', 'alt', 'model_id']);
+        if (!$item) {
+            return response()->json(['data' => null]);
+        }
+        $place = Place::where('status', 'published')->findOrFail($item->model_id);
+        return response()->json(['data' => [
+            'url' => $item->url, 'alt' => $item->alt ?: $place->title,
+            'title' => $place->title, 'slug' => $place->slug,
+        ]]);
+    }
+
     public function index(Request $request)
     {
         $this->authorize('viewAny', Media::class);
@@ -27,6 +44,9 @@ class MediaController extends Controller
         ]);
 
         $query = Media::query();
+        if (!$request->user()->hasRole('admin')) {
+            $query->where('created_by', $request->user()->id);
+        }
 
         if ($request->filled('model_type')) {
             $query->where('model_type', $data['model_type']);
@@ -97,19 +117,32 @@ class MediaController extends Controller
         $validator->validate();
 
         $files = $this->extractFiles($request);
+        $panorama = ($data['type'] ?? null) === 'panorama';
+        if ($panorama) {
+            $request->validate(['model_id' => ['required', 'integer', 'min:1']]);
+            Place::findOrFail($data['model_id']);
+            foreach ($files as $file) {
+                $size = @getimagesize($file->getRealPath());
+                if (!$size || $size[0] !== 2 * $size[1] || !in_array($size['mime'], $allowedMimes, true)) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'file' => 'Le panorama doit être une image équirectangulaire au format 2:1.',
+                    ]);
+                }
+            }
+        }
         $uploaded = [];
 
         foreach ($files as $file) {
             $upload = $storage->upload($file, []);
 
             $media = Media::create([
-                'model_type' => $request->string('model_type'),
+                'model_type' => $panorama ? Place::class : ($data['model_type'] ?? null),
                 'model_id' => $request->integer('model_id') ?: null,
-                'type' => $request->string('type') ?: $this->inferType($file->getMimeType()),
+                'type' => $data['type'] ?? $this->inferType($file->getMimeType()),
                 'url' => $upload['url'],
                 'provider' => $upload['provider'],
-                'alt' => $request->string('alt') ?: $file->getClientOriginalName(),
-                'caption' => $request->string('caption'),
+                'alt' => $data['alt'] ?? ($panorama ? null : $file->getClientOriginalName()),
+                'caption' => $data['caption'] ?? null,
                 'width' => $upload['width'],
                 'height' => $upload['height'],
                 'size_bytes' => $upload['size_bytes'],

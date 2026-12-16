@@ -266,14 +266,7 @@
       </div>
     </section>
 
-    <!-- Panorama 360° -->
-    <section class="animate-fade-up animate-delay-400">
-      <div class="section-header">
-        <h2 class="section-title">Panorama 360°</h2>
-      </div>
-      <EB360Viewer :src="svg('Panorama')" alt="Vue 360" />
-    </section>
-
+    <PlacePanorama />
   </main>
 </template>
 
@@ -289,7 +282,7 @@ import Card from '@/components/ui/Card.vue'
 import Loader from '@/components/ui/Loader.vue'
 import Icon from '@/components/ui/Icon.vue'
 import EBGallery from '@/components/media/EBGallery.vue'
-import EB360Viewer from '@/components/media/EB360Viewer.vue'
+import PlacePanorama from '@/components/media/PlacePanorama.vue'
 import EBImage from '@/components/media/EBImage.vue'
 import FavoriteToggle from '@/components/ui/FavoriteToggle.vue'
 import destinationThumb from '@/assets/brand/images/thumbs/destination-thumb.png'
@@ -305,14 +298,6 @@ const { t } = useI18n()
 setPageMeta({ title: t('meta.home_title'), description: t('meta.home_desc'), path: '/' })
 useHead({ link: [ { rel: 'preload', as: 'image', href: hero1, imagesrcset: hero1 + ' 1x', fetchpriority: 'high' } ] })
 
-
-const svg = (label, from = '#FF6B35', to = '#FFD166') =>
-  'data:image/svg+xml;utf8,' + encodeURIComponent(`
-  <svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900'>
-    <defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='${from}'/><stop offset='100%' stop-color='${to}'/></linearGradient></defs>
-    <rect width='1600' height='900' fill='url(#g)'/>
-    <text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' font-size='64' font-family='Poppins, Inter, sans-serif' fill='#0b0f16'>${label}</text>
-  </svg>`)
 
 const homeHero = [
   { src: hero1, alt: 'Plage du Bénin au lever du soleil' },

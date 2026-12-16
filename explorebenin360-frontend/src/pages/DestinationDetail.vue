@@ -63,6 +63,7 @@
             <h2 class="section-title text-xl mb-5">À propos</h2>
             <div class="prose prose-sm max-w-none dark:prose-invert leading-relaxed" style="color:var(--text)" v-html="sanitizedDescription"></div>
           </section>
+          <PlacePanorama :key="item.id" :place-id="item.id" />
           <section v-if="item.lat && item.lng">
             <h2 class="section-title text-xl mb-5">Localisation</h2>
             <div class="rounded-[var(--radius-lg)] overflow-hidden" style="border:1px solid var(--border);">
@@ -123,6 +124,7 @@ import { fetchPlace } from '@/lib/api'
 import MapShell from '@/components/maps/MapShell.vue'
 import BrandBanner from '@/components/ui/BrandBanner.vue'
 import FavoriteToggle from '@/components/ui/FavoriteToggle.vue'
+import PlacePanorama from '@/components/media/PlacePanorama.vue'
 import EBGallery from '@/components/media/EBGallery.vue'
 import Button from '@/components/ui/Button.vue'
 import { mapToGalleryItems } from '@/utils/media'

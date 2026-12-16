@@ -23,6 +23,7 @@ export default defineConfig({
     port: 5175,
     strictPort: true,
     proxy: {
+      '/storage': { target: 'http://127.0.0.1:8000', changeOrigin: true },
       '/api': {
         target: 'http://127.0.0.1:8000',
         changeOrigin: true,

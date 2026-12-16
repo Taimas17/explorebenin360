@@ -1,13 +1,17 @@
 <?php
 
+$url = env('CLOUDINARY_URL');
+$parts = $url ? parse_url($url) : [];
+
 return [
     'provider' => env('MEDIA_PROVIDER', 'cloudinary'),
     'max_size_mb' => env('MEDIA_MAX_SIZE_MB', 15),
 
     'cloudinary' => [
-        'cloud_name' => env('CLOUDINARY_CLOUD_NAME'),
-        'api_key' => env('CLOUDINARY_API_KEY'),
-        'api_secret' => env('CLOUDINARY_API_SECRET'),
+        'folder' => env('CLOUDINARY_FOLDER_BASE', 'explorebenin360'),
+        'cloud_name' => $parts['host'] ?? env('CLOUDINARY_CLOUD_NAME'),
+        'api_key' => isset($parts['user']) ? rawurldecode($parts['user']) : env('CLOUDINARY_API_KEY'),
+        'api_secret' => isset($parts['pass']) ? rawurldecode($parts['pass']) : env('CLOUDINARY_API_SECRET'),
         'base_url' => env('CLOUDINARY_BASE_URL'),
     ],
 

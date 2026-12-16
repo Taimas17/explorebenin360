@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
+import fallback from '@/assets/brand/images/placeholders/error-default.webp'
 import { buildCloudinaryUrl, buildWidthSrcset, buildDprSrcset, buildCloudinaryLqip } from '@/utils/media'
 
 defineOptions({ inheritAttrs: false })
@@ -26,14 +27,20 @@ const props = withDefaults(defineProps<Props>(), {
   priority: false,
 })
 
-const isVisible = ref(false)
+const isVisible = ref(props.priority)
+const failed = ref(false)
+const provider = computed(() => props.src?.startsWith('https://res.cloudinary.com/') ? 'cloudinary' : props.provider)
+watch(() => props.src, () => { failed.value = false })
+let io: IntersectionObserver | undefined
+onBeforeUnmount(() => io?.disconnect())
 const el = ref<HTMLElement | null>(null)
 
 onMounted(() => {
-  const io = new IntersectionObserver((entries) => {
+  if (isVisible.value || typeof IntersectionObserver === 'undefined') { isVisible.value = true; return }
+  io = new IntersectionObserver((entries) => {
     if (entries.some(e => e.isIntersecting)) {
       isVisible.value = true
-      io.disconnect()
+      io?.disconnect()
     }
   }, { rootMargin: '200px' })
   if (el.value) io.observe(el.value)
@@ -41,20 +48,20 @@ onMounted(() => {
 
 const widthBasedSrcset = computed(() => {
   if (!isVisible.value) return undefined
-  return buildWidthSrcset(props.src, props.provider)
+  return buildWidthSrcset(props.src, provider.value)
 })
 
 const dprSrcset = computed(() => {
   if (!props.width) return undefined
   if (!isVisible.value) return undefined
-  return buildDprSrcset(props.src, props.width, props.provider)
+  return buildDprSrcset(props.src, props.width, provider.value)
 })
 
 const baseSrc = computed(() => {
-  if (!isVisible.value && props.lqip && props.provider === 'cloudinary') {
+  if (!isVisible.value && props.lqip && provider.value === 'cloudinary') {
     return buildCloudinaryLqip(props.src)
   }
-  if (props.provider === 'cloudinary') {
+  if (provider.value === 'cloudinary') {
     return buildCloudinaryUrl(props.src, { width: Math.min(800, props.maxWidth || 800), quality: 'auto', format: 'auto' })
   }
   return props.src
@@ -64,16 +71,16 @@ const baseSrc = computed(() => {
 <template>
   <figure :style="aspectRatio ? { aspectRatio } : undefined" ref="el">
     <img
-      :src="baseSrc"
+      :src="failed ? fallback : baseSrc"
       :alt="alt"
       :width="width"
       :height="height"
-      :srcset="dprSrcset || widthBasedSrcset"
+      :srcset="failed ? undefined : dprSrcset || widthBasedSrcset"
       :sizes="sizes"
       :loading="priority ? 'eager' : 'lazy'"
       :fetchpriority="priority ? 'high' : undefined"
       decoding="async"
-      @error="($event.target as HTMLImageElement).src = baseSrc as string"
+      @error="failed = true"
       v-bind="$attrs"
       :class="[$props.class, 'rounded-md bg-[#0b0f16] object-cover']"
     />

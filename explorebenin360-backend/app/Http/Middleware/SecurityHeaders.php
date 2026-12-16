@@ -70,7 +70,7 @@ class SecurityHeaders
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
             "img-src 'self' data: blob: https://res.cloudinary.com https://maps.gstatic.com",
             "font-src 'self' https://fonts.gstatic.com",
-            "connect-src 'self' https://api.paystack.co https://api.stripe.com https://maps.googleapis.com",
+            "connect-src 'self' https://res.cloudinary.com https://api.paystack.co https://api.stripe.com https://maps.googleapis.com",
             "frame-src 'self' https://www.youtube.com",
             "object-src 'none'",
             "base-uri 'self'",

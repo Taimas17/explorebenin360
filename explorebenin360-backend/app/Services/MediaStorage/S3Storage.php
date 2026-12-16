@@ -13,30 +13,34 @@ class S3Storage implements MediaStorage
     public function __construct(string $disk = 's3')
     {
         $this->disk = $disk;
-        $this->cdnBaseUrl = env('CDN_BASE_URL');
+        $this->cdnBaseUrl = config('media.s3.cdn_base_url');
     }
 
     public function upload(UploadedFile $file, array $options = []): array
     {
-        $path = ($options['path'] ?? 'media') . '/' . uniqid('', true) . '-' . $file->getClientOriginalName();
-        $path = str_replace(' ', '-', $path);
-        Storage::disk($this->disk)->put($path, file_get_contents($file->getRealPath()), 'public');
+        $path = Storage::disk($this->disk)->putFile($options['path'] ?? 'media', $file, 'public');
+        if (!$path) {
+            throw new \RuntimeException('Media storage failed');
+        }
+        $dimensions = str_starts_with((string) $file->getMimeType(), 'image/')
+            ? @getimagesize($file->getRealPath()) : null;
 
         $url = $this->url($path);
 
         return [
             'url' => $url,
-            'width' => null,
-            'height' => null,
+            'width' => $dimensions[0] ?? null,
+            'height' => $dimensions[1] ?? null,
             'mime' => $file->getMimeType(),
             'size_bytes' => $file->getSize(),
-            'provider' => 's3',
+            'provider' => $this->disk === 'public' ? 'local' : 's3',
             'metadata' => ['path' => $path],
         ];
     }
 
     public function url(string $pathOrId, array $options = []): string
     {
+        if ($this->disk === 'public' && !$this->cdnBaseUrl) return config('app.frontend_url') . '/storage/' . ltrim($pathOrId, '/');
         $url = Storage::disk($this->disk)->url($pathOrId);
         if ($this->cdnBaseUrl) {
             $parsed = parse_url($url);

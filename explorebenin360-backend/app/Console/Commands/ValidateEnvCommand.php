@@ -22,12 +22,16 @@ class ValidateEnvCommand extends Command
         $conditionalRequired = [
             'PAYSTACK_PUBLIC_KEY' => env('APP_ENV') === 'production',
             'PAYSTACK_SECRET_KEY' => env('APP_ENV') === 'production',
-            'CLOUDINARY_CLOUD_NAME' => env('MEDIA_PROVIDER') === 'cloudinary',
-            'CLOUDINARY_API_KEY' => env('MEDIA_PROVIDER') === 'cloudinary',
-            'CLOUDINARY_API_SECRET' => env('MEDIA_PROVIDER') === 'cloudinary',
         ];
         
         $errors = [];
+        if (config('media.provider') === 'cloudinary') {
+            foreach (['cloud_name', 'api_key', 'api_secret'] as $field) {
+                if (!config("media.cloudinary.$field")) {
+                    $errors[] = "Cloudinary configuration missing ($field)";
+                }
+            }
+        }
         
         foreach ($required as $key => $message) {
             if (empty(env($key))) {

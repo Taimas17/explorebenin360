@@ -35,3 +35,22 @@ test('accessible heading and images', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('ExploreBenin360')
   await expect(page.locator('img:not([alt])')).toHaveCount(0)
 })
+
+test('published panorama opens a locally bundled interactive viewer', async ({ page }) => {
+  const src = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 512
+    canvas.height = 256
+    return canvas.toDataURL('image/png')
+  })
+  await page.route('**/test-panorama.png', route => route.fulfill({ contentType: 'image/png', body: Buffer.from(src.split(',')[1], 'base64') }))
+  await page.route('**/api/v1/panorama*', route => route.fulfill({
+    json: { data: { url: '/test-panorama.png', alt: 'Test 360', title: 'Test 360', slug: 'test' } },
+  }))
+  await page.reload()
+  const region = page.getByRole('region', { name: 'Test 360' })
+  await region.getByRole('button').click()
+  await expect(region.locator('.pnlm-zoom-in')).toBeVisible()
+  await expect(region.locator('.pnlm-error-msg')).not.toBeVisible()
+  await expect(page.locator('a[href="/destinations/test"]')).toBeVisible()
+})

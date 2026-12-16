@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->group(function () {
     // Routes publiques avec rate limiting par défaut (60/min)
     Route::middleware('throttle:api')->group(function () {
+        Route::get('/panorama', [MediaController::class, 'panorama']);
         Route::get('/media', [MediaController::class, 'index']);
         Route::get('/media/{id}', [MediaController::class, 'show']);
         

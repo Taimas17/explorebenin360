@@ -12,10 +12,10 @@ export const MEDIA_WIDTHS = WIDTHS as unknown as number[];
 
 export function buildCloudinaryUrl(publicIdOrUrl: string, opts: CloudinaryOptions = {}) {
   const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
-  if (!cloudName) return publicIdOrUrl;
-  if (publicIdOrUrl.startsWith('http')) {
+  if (publicIdOrUrl.startsWith('https://res.cloudinary.com/')) {
     return applyCloudinaryTransform(publicIdOrUrl, opts);
   }
+  if (!cloudName || /^(?:[a-z]+:|\/)/i.test(publicIdOrUrl)) return publicIdOrUrl;
   const base = `https://res.cloudinary.com/${cloudName}/image/upload/`;
   const t: string[] = [];
   if (opts.width) t.push(`w_${opts.width}`);

@@ -3,7 +3,6 @@
 namespace App\Services\MediaStorage;
 
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Http;
 
@@ -15,27 +14,20 @@ class CloudinaryStorage implements MediaStorage
 
     public function __construct()
     {
-        $cloudinaryUrl = env('CLOUDINARY_URL');
-        if ($cloudinaryUrl) {
-            // cloudinary://<api_key>:<api_secret>@<cloud_name>
-            $parts = parse_url($cloudinaryUrl);
-            $this->apiKey = $parts['user'] ?? '';
-            $this->apiSecret = $parts['pass'] ?? '';
-            $this->cloudName = ltrim($parts['path'] ?? '', '/');
-        } else {
-            $this->cloudName = (string) env('CLOUDINARY_CLOUD_NAME', '');
-            $this->apiKey = (string) env('CLOUDINARY_API_KEY', '');
-            $this->apiSecret = (string) env('CLOUDINARY_API_SECRET', '');
-        }
+        $this->cloudName = (string) config('media.cloudinary.cloud_name');
+        $this->apiKey = (string) config('media.cloudinary.api_key');
+        $this->apiSecret = (string) config('media.cloudinary.api_secret');
     }
 
     public function upload(UploadedFile $file, array $options = []): array
     {
+        if (!preg_match('/^[a-zA-Z0-9_-]+$/', $this->cloudName) || !$this->apiKey || !$this->apiSecret) {
+            throw new \RuntimeException('Cloudinary configuration incomplete');
+        }
         $timestamp = time();
         $paramsToSign = [
             'timestamp' => $timestamp,
-            'folder' => $options['folder'] ?? 'explorebenin360',
-            'resource_type' => 'auto',
+            'folder' => $options['folder'] ?? config('media.cloudinary.folder'),
         ];
 
         ksort($paramsToSign);
@@ -49,7 +41,7 @@ class CloudinaryStorage implements MediaStorage
 
         $endpoint = "https://api.cloudinary.com/v1_1/{$this->cloudName}/auto/upload";
 
-        $response = Http::asMultipart()->post($endpoint, [
+        $response = Http::connectTimeout(5)->timeout(60)->asMultipart()->post($endpoint, [
             ['name' => 'file', 'contents' => fopen($file->getRealPath(), 'r'), 'filename' => $file->getClientOriginalName()],
             ['name' => 'api_key', 'contents' => $this->apiKey],
             ['name' => 'timestamp', 'contents' => (string) $timestamp],
@@ -58,12 +50,15 @@ class CloudinaryStorage implements MediaStorage
         ]);
 
         if (!$response->successful()) {
-            Log::error('Cloudinary upload failed', ['status' => $response->status(), 'body' => $response->body()]);
+            Log::error('Cloudinary upload failed', ['status' => $response->status()]);
             throw new \RuntimeException('Upload failed');
         }
 
         $data = $response->json();
-        $secureUrl = $data['secure_url'] ?? $data['url'] ?? '';
+        $secureUrl = $data['secure_url'] ?? '';
+        if (!str_starts_with($secureUrl, 'https://') || empty($data['public_id'])) {
+            throw new \RuntimeException('Invalid Cloudinary upload response');
+        }
         $width = $data['width'] ?? null;
         $height = $data['height'] ?? null;
         $bytes = $data['bytes'] ?? null;

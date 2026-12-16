@@ -88,6 +88,11 @@
         </div>
       </div>
     </form>
+    <section v-if="isEdit" class="mt-6 rounded-xl border p-5 space-y-3">
+      <h2 class="font-semibold">Panorama 360°</h2>
+      <p>Choisissez une image équirectangulaire au format 2:1. Dès la fin de l’envoi, elle remplace la vue publique si la destination est publiée.</p>
+      <ImageUpload :place-id="Number(route.params.id)" :alt="form.title" />
+    </section>
   </div>
 </template>
 <script setup lang="ts">
@@ -98,7 +103,7 @@ import ImageUpload from '@/components/admin/ImageUpload.vue'
 import RichTextEditor from '@/components/admin/RichTextEditor.vue'
 import { createPlace, getPlace, updatePlace } from '@/lib/services/admin-content'
 
-const banner = '/src/assets/brand/images/dashboard/admin/header.png'
+import banner from '@/assets/brand/images/dashboard/admin/header.webp'
 const route = useRoute()
 const router = useRouter()
 const isEdit = computed(() => !!route.params.id)
