@@ -1,0 +1,52 @@
+name: ExploreBenin360 checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      APP_ENV: testing
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite, mbstring
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: explorebenin360-frontend/package-lock.json
+      - name: Laravel
+        working-directory: explorebenin360-backend
+        run: |
+          composer install --prefer-dist --no-interaction --no-progress
+          export APP_KEY="base64:$(openssl rand -base64 32)"
+          vendor/bin/phpunit
+      - name: Vue, Vitest and Chromium
+        working-directory: explorebenin360-frontend
+        run: |
+          npm ci
+          npm test -- --run
+          npm run build
+          npx playwright install --with-deps chromium
+          npx playwright test --project=chromium
+      - name: Vue and Laravel integration
+        run: |
+          bash integration/serve.sh > "$RUNNER_TEMP/laravel.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:8000/up
+          cd explorebenin360-frontend
+          npx playwright test -c playwright.integration.ts
