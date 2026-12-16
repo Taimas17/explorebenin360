@@ -22,21 +22,27 @@
     <div v-else>
       <EmptyState v-if="filtered.length === 0" variant="bookings" :title="t('admin.no_reservations')" />
       <div v-else class="space-y-3">
-        <div v-for="b in filtered" :key="b.id" class="border border-black/10 dark:border-white/10 rounded-md p-4">
+        <div v-for="b in filtered" :data-booking-id="b.id" :key="b.id" class="border border-black/10 dark:border-white/10 rounded-md p-4">
           <div class="flex justify-between items-center">
             <div>
               <div class="font-medium">#{{ b.id }} • {{ b.offering.title }}</div>
               <div class="text-xs text-[color:var(--color-text-muted)]">{{ b.user?.name }} • {{ b.start_date }}<template v-if="b.end_date"> - {{ b.end_date }}</template></div>
               <div class="text-xs flex items-center gap-2">{{ t('dashboard.status') }}: <StatusBadge :status="b.status" /></div>
             </div>
-            <div class="flex items-center gap-2">
-              <label class="text-xs text-[color:var(--color-text-muted)]">{{ t('admin.change_status') }}</label>
-              <select v-model="selected[b.id]" class="text-sm rounded-md border border-black/10 dark:border-white/10 bg-transparent px-2 py-1 focus-ring">
-                <option v-for="s in statuses" :key="s" :value="s">{{ s }}</option>
-              </select>
-              <button @click="updateStatus(b.id)" :disabled="saving[b.id]" class="btn-base focus-ring h-9 px-3 rounded-md text-white" :style="{ backgroundColor: 'var(--color-primary)' }">
-                {{ saving[b.id] ? t('common.loading') : t('admin.update') }}
+            <div class="flex flex-wrap items-center gap-2">
+              <span v-if="b.payment_status === 'refund_pending'">Remboursement en cours</span>
+              <span v-else-if="b.payment_status === 'refund_review'">Remboursement à vérifier dans Paystack</span>
+              <button v-else-if="['success', 'late_payment'].includes(b.payment_status)"
+                      class="btn-base focus-ring border px-3 py-2" :disabled="saving[b.id]"
+                      @click="updateStatus(b, 'refunded')">
+                {{ b.payment_status === 'late_payment' ? 'Rembourser le paiement tardif' : 'Rembourser' }}
               </button>
+              <template v-else-if="['pending', 'authorized'].includes(b.status)">
+                <button v-if="b.status === 'pending'" :disabled="saving[b.id]" class="btn-base focus-ring border px-3 py-2"
+                        @click="updateStatus(b, 'authorized')">Autoriser</button>
+                <button :disabled="saving[b.id]" class="btn-base focus-ring border px-3 py-2"
+                        @click="updateStatus(b, 'cancelled')">Annuler</button>
+              </template>
             </div>
           </div>
         </div>
@@ -58,7 +64,6 @@ const { t } = useI18n()
 const items = ref([])
 const loading = ref(false)
 const statuses = ['pending','authorized','confirmed','cancelled','refunded']
-const selected = ref<Record<number, string>>({})
 const saving = ref<Record<number, boolean>>({})
 const banner = adminHeader
 const status = ref('')
@@ -84,24 +89,21 @@ async function load() {
   loading.value = true
   try {
     items.value = await adminBookingsService({ status: status.value || undefined, from: from.value || undefined, to: to.value || undefined })
-    const map: Record<number, string> = {}
-    items.value.forEach((b: any) => { map[b.id] = b.status })
-    selected.value = map
   } finally { loading.value = false }
 }
 
-async function updateStatus(id: number) {
+async function updateStatus(booking: any, next: 'authorized' | 'cancelled' | 'refunded') {
+  const id = booking.id
+  if (next === 'refunded' && !confirm(`Rembourser intégralement ${booking.amount} ${booking.currency} pour la réservation n° ${id} ?`)) return
+  if (next === 'cancelled' && !confirm(`Annuler la réservation n° ${id} ?`)) return
+  saving.value[id] = true
   try {
-    saving.value[id] = true
-    const status = selected.value[id]
-    await adminUpdateBookingStatus(id, status as any)
-    const item = items.value.find((b: any) => b.id === id)
-    if (item) item.status = status
-    alert(t('admin.updated_success'))
-  } catch (e) {
-    alert('Update failed')
+    await adminUpdateBookingStatus(id, next)
+  } catch (error: any) {
+    alert(error.response?.data?.message || 'Mise à jour impossible')
   } finally {
     saving.value[id] = false
+    await load()
   }
 }
 </script>

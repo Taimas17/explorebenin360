@@ -22,6 +22,7 @@ class BookingConfirmed extends Mailable
     {
         $subject = __('Your booking is confirmed');
         return $this->subject($subject)
-            ->view('emails.booking_confirmed', ['booking' => $this->booking]);
+            ->view('emails.booking_confirmed', ['booking' => $this->booking])
+            ->attachData(\App\Services\BookingReceipt::pdf($this->booking), 'recu-'.$this->booking->id.'.pdf', ['mime' => 'application/pdf']);
     }
 }

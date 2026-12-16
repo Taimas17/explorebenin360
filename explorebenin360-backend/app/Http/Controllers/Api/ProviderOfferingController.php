@@ -31,6 +31,7 @@ class ProviderOfferingController extends Controller
                     'currency' => $offering->currency,
                     'capacity' => $offering->capacity,
                     'status' => $offering->status,
+                    'availability' => $offering->availability_json ?? [],
                     'bookings_count' => $offering->bookings_count,
                     'cover_image_url' => $offering->cover_image_url,
                     'created_at' => $offering->created_at,
@@ -158,12 +159,33 @@ class ProviderOfferingController extends Controller
 
     public function updateAvailability(Request $request, int $id)
     {
-        $offering = Offering::findOrFail($id);
-        $this->authorize('update', $offering);
         $data = $request->validate([
             'availability' => ['required', 'array'],
+            'availability.blocks' => ['present', 'array', 'max:730'],
+            'availability.blocks.*' => ['distinct', 'date_format:Y-m-d'],
         ]);
-        $offering->update(['availability_json' => $data['availability']]);
+        DB::transaction(function () use ($data, $id) {
+            $offering = Offering::lockForUpdate()->findOrFail($id);
+            $this->authorize('update', $offering);
+            $blocks = $data['availability']['blocks'];
+            $new = array_diff($blocks, $offering->availability_json['blocks'] ?? []);
+            if ($new) {
+                $stays = $offering->bookings()->whereIn('status', ['confirmed', 'pending', 'authorized'])
+                    ->whereDate('start_date', '<=', max($new))
+                    ->whereRaw('COALESCE(end_date, start_date) >= ?', [min($new)])
+                    ->without(['offering', 'user'])->get();
+                foreach ($stays as $stay) {
+                    if ($stay->status === 'pending' && $stay->created_at->lte(now()->subMinutes(\App\Services\BookingInventory::HOLD_MINUTES))) {
+                        continue;
+                    }
+                    foreach ($new as $day) {
+                        abort_if($day >= $stay->start_date->toDateString() &&
+                            $day <= ($stay->end_date ?? $stay->start_date)->toDateString(), 409, 'Réservation en cours à cette date.');
+                    }
+                }
+            }
+            $offering->update(['availability_json' => array_merge($offering->availability_json ?? [], ['blocks' => array_values($blocks)])]);
+        }, 5);
         return response()->json(['message' => 'Availability updated successfully']);
     }
 

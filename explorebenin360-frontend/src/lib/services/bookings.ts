@@ -27,7 +27,7 @@ export async function adminBookingsService(params: { status?: string; from?: str
 
 export async function fetchBookingService(id: number): Promise<Booking> {
   const res = await api.get(`/bookings/${id}`)
-  return res.data
+  return res.data.data
 }
 
 export async function cancelBookingService(id: number): Promise<void> {

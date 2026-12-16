@@ -34,7 +34,9 @@ test('register, sign back in, book and confirm a reservation', async ({ page, co
   await form.locator('#confirmation').fill(password)
   const register = page.waitForResponse('**/auth/register')
   await form.locator('[type=submit]').click()
-  expect((await register).status()).toBe(201)
+  const registration = await register
+  expect(registration.status()).toBe(201)
+  const travelerId = (await (await context.request.get("/api/v1/auth/me")).json()).user.id
   await expect(page).toHaveURL('/profile')
   await expect(page.locator('main')).toContainText('Alice Test')
   const api = context.request
@@ -43,7 +45,7 @@ test('register, sign back in, book and confirm a reservation', async ({ page, co
   await signIn(page, email, password)
   const offer = (await (await api.get('/api/v1/offerings')).json()).data[0]
   await page.goto('/checkout/' + offer.slug)
-  await page.locator('main input[type=date]').first().fill(new Date(Date.now() + 172800000).toISOString().slice(0, 10))
+  await page.locator('main input[type=date]').first().fill(new Date(Date.now() + (70 + travelerId) * 86400000).toISOString().slice(0, 10))
   const checkout = page.waitForResponse('**/checkout/session')
   await page.route('https://checkout.paystack.co/test/**', route => route.fulfill({ body: 'Test' }))
   await page.locator('main form button').click()
@@ -54,7 +56,7 @@ test('register, sign back in, book and confirm a reservation', async ({ page, co
   const pending = await (await api.get('/api/v1/bookings')).json()
   expect(pending.data).toMatchObject([{ status: 'pending', offering: { id: offer.id } }])
   const booking_id = pending.data[0].id
-  const payload = JSON.stringify({ event: 'charge.success', data: { reference } })
+  const payload = JSON.stringify({ event: 'charge.success', data: { reference, status: 'success', amount: Math.round(Number(offer.price) * 100), currency: offer.currency } })
   const signature = createHmac('sha512', 'local-test-only').update(payload).digest('hex')
   const notify = () => api.post('/api/v1/payments/paystack/webhook', {
     data: payload, headers: { 'Content-Type': 'application/json', 'x-paystack-signature': signature },
@@ -63,8 +65,32 @@ test('register, sign back in, book and confirm a reservation', async ({ page, co
   expect(await (await notify()).json()).toMatchObject({ message: 'Already handled' })
   const list = await (await api.get('/api/v1/bookings')).json()
   expect(list.data).toMatchObject([{ id: booking_id, status: 'confirmed' }])
+  const pdf = await api.get('/api/v1/bookings/' + booking_id + '/receipt')
+  expect(pdf.status()).toBe(200)
+  expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-')
   await page.goto('/dashboard/reservations')
   await expect(page.locator('main')).toContainText(offer.title)
+  await page.goto('/dashboard/reservations/' + booking_id)
+  await expect(page.locator('a[href$="/receipt"]')).toBeVisible()
+  await api.post('/api/v1/auth/logout')
+  await signIn(page, 'admin@example.com', 'password')
+  await page.goto('/admin/reservations')
+  const row = page.locator('main [data-booking-id="' + booking_id + '"]')
+  page.once('dialog', dialog => dialog.accept())
+  await row.getByRole('button', { name: 'Rembourser' }).click()
+  await expect(row).toContainText('Remboursement en cours')
+  const refund = JSON.stringify({ event: 'refund.processed', data: {
+    transaction_reference: reference, amount: String(Math.round(Number(offer.price) * 100)), currency: offer.currency,
+  } })
+  const result = await api.post('/api/v1/payments/paystack/webhook', {
+    data: refund, headers: { 'Content-Type': 'application/json',
+      'x-paystack-signature': createHmac('sha512', 'local-test-only').update(refund).digest('hex') },
+  })
+  expect(result.status()).toBe(200)
+  const detail = await (await api.get('/api/v1/bookings/' + booking_id)).json()
+  expect(detail.data.status).toBe('refunded')
+  expect(Number(detail.data.commission_amount)).toBe(0)
+
 })
 
 test('provider dashboard', async ({ page }) => {

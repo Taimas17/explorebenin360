@@ -70,6 +70,7 @@ Route::prefix('v1')->group(function () {
     Route::middleware(['sanctum.cookie', 'auth:sanctum', 'account.active', 'throttle:api'])->group(function () {
         Route::post('/checkout/session', [BookingController::class, 'createCheckoutSession']);
         Route::get('/bookings', [BookingController::class, 'myIndex']);
+        Route::get('/bookings/{id}/receipt', [BookingController::class, 'receipt']);
         Route::get('/bookings/{id}', [BookingController::class, 'show']);
         Route::post('/bookings/{id}/cancel', [BookingController::class, 'cancel']);
     });

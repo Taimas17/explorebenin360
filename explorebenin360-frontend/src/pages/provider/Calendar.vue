@@ -32,7 +32,7 @@
         </div>
         <div class="mt-3 flex gap-2">
           <input type="date" v-model="blockDate" class="text-sm rounded-md border border-black/10 dark:border-white/10 bg-transparent px-2 py-1 focus-ring" />
-          <button @click="addBlock" class="btn-base focus-ring h-9 px-3 rounded-md border border-black/10 dark:border-white/10">{{ t('provider.block_date') }}</button>
+          <button :disabled="saving || !blockDate" @click="toggleBlock" class="btn-base focus-ring h-9 px-3 rounded-md border border-black/10 dark:border-white/10">{{ isBlocked(blockDate) ? 'Rendre disponible' : t('provider.block_date') }}</button>
         </div>
       </div>
     </div>
@@ -52,16 +52,20 @@ const selectedId = ref<number | null>(null)
 const loading = ref(false)
 const view = ref<'month'|'week'>('month')
 const blockDate = ref('')
+const saving = ref(false)
+function localDate(d: Date) {
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-')
+}
 
 const current = computed(() => offers.value.find(o => o.id === selectedId.value))
 const daysOfMonth = computed(() => {
   const now = new Date(); const y = now.getFullYear(); const m = now.getMonth();
   const last = new Date(y, m + 1, 0).getDate();
-  return Array.from({ length: last }).map((_, i) => { const d = new Date(y, m, i + 1); return { iso: d.toISOString().slice(0, 10), day: i + 1 } })
+  return Array.from({ length: last }).map((_, i) => { const d = new Date(y, m, i + 1); return { iso: localDate(d), day: i + 1 } })
 })
 const daysOfWeek = computed(() => {
   const now = new Date(); const start = new Date(now); start.setDate(now.getDate() - now.getDay());
-  return Array.from({ length: 7 }).map((_, i) => { const d = new Date(start); d.setDate(start.getDate() + i); return { iso: d.toISOString().slice(0, 10) } })
+  return Array.from({ length: 7 }).map((_, i) => { const d = new Date(start); d.setDate(start.getDate() + i); return { iso: localDate(d) } })
 })
 
 onMounted(async () => {
@@ -78,15 +82,20 @@ function isBlocked(iso: string) {
   return blocks.includes(iso)
 }
 
-async function addBlock() {
-  if (!current.value || !blockDate.value) return
-  const av = (current.value.availability || current.value.availability_json) as any || {}
+async function toggleBlock() {
+  const offer = current.value
+  const date = blockDate.value
+  if (!offer || !date || saving.value) return
+  const av = offer.availability || {}
   const blocks: string[] = av.blocks || []
-  if (!blocks.includes(blockDate.value)) {
-    const next = { ...av, blocks: [...blocks, blockDate.value] }
-    current.value.availability = next
-    await updateOfferingAvailability(current.value.id, next)
-  }
+  const next = { ...av, blocks: blocks.includes(date) ? blocks.filter(d => d !== date) : [...blocks, date] }
+  saving.value = true
+  try {
+    await updateOfferingAvailability(offer.id, next)
+    offer.availability = next
+  } catch (e: any) {
+    alert(e.response?.data?.message || 'Modification impossible')
+  } finally { saving.value = false }
 }
 
 function btnView(v: 'month'|'week') { return view.value === v ? 'bg-[color:var(--color-secondary)]/20 text-[color:var(--color-secondary)]' : 'border border-black/10 dark:border-white/10' }

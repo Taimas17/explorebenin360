@@ -29,14 +29,14 @@ class AuthBookingFlowTest extends TestCase
         $token = $login->getCookie('eb360_token', false)->getValue();
         \Illuminate\Support\Facades\Http::fake([
             '*/transaction/initialize' => \Illuminate\Support\Facades\Http::response([
-                'data' => ['authorization_url' => 'https://example.test/pay'],
+                'data' => ['authorization_url' => 'https://checkout.paystack.co/test'],
             ]),
         ]);
 
         $session = $this->withCredentials()->withUnencryptedCookie('eb360_token', $token)
             ->postJson('/api/v1/checkout/session', [
                 'offering_id' => $offering->id,
-                'start_date' => now()->addDays(1)->toDateString(),
+                'start_date' => now()->addDays(70)->toDateString(),
                 'guests' => 2,
             ])->assertStatus(201)->json();
 
@@ -44,7 +44,7 @@ class AuthBookingFlowTest extends TestCase
 
         $payload = json_encode([
             'event' => 'charge.success',
-            'data' => [ 'reference' => $reference ],
+            'data' => ['reference' => $reference, 'amount' => (int) round($offering->price * 200), 'currency' => 'XOF', 'status' => 'success'],
         ]);
         $signature = hash_hmac('sha512', $payload, 'test_secret');
         $this->withHeader('x-paystack-signature', $signature)

@@ -88,8 +88,8 @@
     "end_date": "End date",
     "guests": "guests",
     "pay_with_paystack": "Pay with Paystack",
-    "callback_title": "Thanks for your payment",
-    "callback_subtitle": "We are confirming your booking. You'll receive an email shortly."
+    "callback_title": "Checking your payment",
+    "callback_subtitle": "Check your bookings for the current status. We will email you once payment is confirmed."
   },
   "filters": {
     "all": "All",

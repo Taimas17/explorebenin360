@@ -68,6 +68,7 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => ['The provided credentials are incorrect.']]);
         }
 
+        abort_unless($user->isActive(), 403, 'Compte indisponible.');
         $user->update([
             'last_login_at' => now(),
             'last_login_ip' => $request->ip(),

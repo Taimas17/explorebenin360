@@ -4,7 +4,6 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
 class CheckAccountStatus
 {
@@ -15,8 +14,11 @@ class CheckAccountStatus
                 ? 'Your account has been banned.'
                 : 'Your account is suspended.';
 
-            Auth::logout();
-            return response()->json(['message' => $message], 403);
+            $token = $request->user()->currentAccessToken();
+            if ($token instanceof \Laravel\Sanctum\PersonalAccessToken) {
+                $token->delete();
+            }
+            return response()->json(['message' => $message], 403)->withoutCookie('eb360_token');
         }
         return $next($request);
     }

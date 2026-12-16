@@ -28,7 +28,7 @@ Playwright démarre Vite sur le port 5175. Laisser le port libre. Le proxy trans
 - Un voyageur crée son compte, ouvre son profil, se déconnecte puis se reconnecte. Il réserve une offre publiée et retrouve la réservation confirmée dans son espace.
 - Laravel reçoit deux fois le même événement signé. Le second envoi doit être reconnu comme déjà traité.
 - Les espaces prestataire et administrateur affichent les indicateurs fournis par Laravel. Les montants prestataires sont regroupés par devise.
-- Le serveur local du port 8091 simule uniquement l’initialisation Paystack. Le navigateur intercepte la redirection externe et le test signe la notification. Aucun débit ni envoi de courriel externe. Les services tiers HTTPS sont bloqués dans le navigateur de test.
+- Le serveur local du port 8091 simule l’initialisation et la demande de remboursement Paystack. Le navigateur intercepte la redirection externe et le test signe la notification. Aucun débit ni envoi de courriel externe. Les services tiers HTTPS sont bloqués dans le navigateur de test.
 
 Les tests de `e2e/` utilisent des réponses simulées pour les erreurs réseau et les cas d’interface. Le dossier `integration/` du frontend utilise la véritable API. Le workflow GitHub exécute ces deux suites, PHPUnit, Vitest et la compilation sans déployer le site.
 

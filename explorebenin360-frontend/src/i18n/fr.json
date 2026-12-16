@@ -88,8 +88,8 @@
     "end_date": "Date de fin",
     "guests": "invités",
     "pay_with_paystack": "Payer via Paystack",
-    "callback_title": "Merci pour votre paiement",
-    "callback_subtitle": "Nous confirmons votre réservation. Un email vous sera envoyé."
+    "callback_title": "Vérification du paiement",
+    "callback_subtitle": "Consultez vos réservations pour vérifier le statut. Un e-mail vous sera envoyé après confirmation."
   },
   "filters": {
     "all": "Tous",
