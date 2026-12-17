@@ -99,7 +99,7 @@ onBeforeUnmount(() => {
   <div
     v-else
     ref="heroEl"
-    class="relative h-[56vh] md:h-[64vh] w-full overflow-hidden rounded-[var(--radius-lg)] focus:outline-none"
+    class="relative min-h-[28rem] h-[60svh] md:h-[64vh] w-full overflow-hidden rounded-[var(--radius-lg)] focus:outline-none"
     tabindex="0"
     role="region"
     aria-roledescription="carousel"
@@ -107,29 +107,28 @@ onBeforeUnmount(() => {
     @keydown.left.prevent="prev"
     @keydown.right.prevent="next"
   >
-    <EBImage
-      v-for="(it, i) in items"
-      :key="i"
+    <div v-for="(it, i) in items" :key="i" class="absolute inset-0 transition-opacity duration-700"
+      :class="i === activeIndex ? 'opacity-100' : 'opacity-0'">
+      <EBImage
       :src="it.src"
       :alt="''"
       aria-hidden="true"
       :width="1600"
       :height="900"
-      aspect-ratio="16 / 9"
       :provider="props.provider"
-      class="absolute inset-0 w-full h-full object-cover transition-opacity duration-700"
-      :class="i === activeIndex ? 'opacity-100' : 'opacity-0'"
+      class="absolute inset-0 w-full h-full object-cover"
       :priority="i === 0" :sizes="'100vw'"
-    />
-    <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent pointer-events-none"></div>
+      />
+    </div>
+    <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent pointer-events-none"></div>
     <div class="relative z-10 h-full flex items-end">
-      <div class="container-px mx-auto pb-8">
+      <div class="container-px mx-auto pb-14">
         <slot name="hero-content" />
         <div class="sr-only" aria-live="polite">Slide {{ activeIndex + 1 }} sur {{ items.length }}</div>
       </div>
     </div>
-    <div class="absolute inset-x-0 bottom-3 flex justify-center gap-2">
-      <button v-for="(it,i) in items" :key="'d'+i" class="w-2.5 h-2.5 rounded-full" :style="{ background: i===activeIndex ? 'var(--color-accent)' : 'rgba(255,255,255,.6)' }" @click="activeIndex=i" :aria-label="`Slide ${i+1}`" />
+    <div class="absolute z-20 inset-x-0 bottom-1 flex justify-center">
+      <button v-for="(it,i) in items" :key="'d'+i" class="focus-ring w-11 h-11 grid place-items-center" :aria-pressed="i===activeIndex" @click="activeIndex=i" :aria-label="`Slide ${i+1}`"><span class="w-2.5 h-2.5 rounded-full" :style="{ background: i===activeIndex ? 'var(--color-accent)' : 'rgba(255,255,255,.6)' }" /></button>
     </div>
   </div>
 

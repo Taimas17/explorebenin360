@@ -63,8 +63,8 @@ import EBImage from '@/components/media/EBImage.vue'
 import BrandBanner from '@/components/ui/BrandBanner.vue'
 import FavoriteToggle from '@/components/ui/FavoriteToggle.vue'
 import { buildAlt } from '@/utils/a11y'
-import blogCover from '@/assets/brand/images/blog/cover-default.png'
-import articleThumb from '@/assets/brand/images/thumbs/article-thumb.png'
+import blogCover from '@/assets/brand/images/blog/cover-default.webp'
+import articleThumb from '@/assets/brand/images/thumbs/article-thumb.webp'
 
 const { t } = useI18n()
 setPageMeta({ title: t('meta.blog_title'), description: t('meta.blog_desc'), path: '/blog', image: '/og-image.png' })

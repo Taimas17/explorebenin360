@@ -64,7 +64,7 @@ import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
 import Loader from '@/components/ui/Loader.vue'
 import EBImage from '@/components/media/EBImage.vue'
-import eventThumb from '@/assets/brand/images/thumbs/event-thumb.png'
+import eventThumb from '@/assets/brand/images/thumbs/event-thumb.webp'
 
 setPageMeta({ title: t('meta.agenda_title'), description: t('meta.agenda_desc'), path: '/agenda', image: '/og-image.png' })
 

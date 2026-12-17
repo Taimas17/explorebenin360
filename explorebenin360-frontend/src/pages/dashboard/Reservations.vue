@@ -50,7 +50,7 @@ import BrandBanner from '@/components/ui/BrandBanner.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import Alert from '@/components/ui/Alert.vue'
-import travelerHeader from '@/assets/brand/images/dashboard/traveler/header.png'
+import travelerHeader from '@/assets/brand/images/dashboard/traveler/header.webp'
 
 const { t } = useI18n()
 const banner = travelerHeader

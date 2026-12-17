@@ -85,7 +85,7 @@ import type { User } from '@/types/business'
 
 const route = useRoute()
 const router = useRouter()
-const banner = '/src/assets/brand/images/dashboard/admin/header.png'
+import banner from '@/assets/brand/images/dashboard/admin/header.webp'
 const user = ref<User | null>(null)
 const showRoles = ref(false)
 const showSuspend = ref(false)

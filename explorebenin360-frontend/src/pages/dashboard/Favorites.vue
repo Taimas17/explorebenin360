@@ -99,7 +99,7 @@ import EBImage from '@/components/media/EBImage.vue'
 import FavoriteToggle from '@/components/ui/FavoriteToggle.vue'
 import AvatarFallback from '@/components/ui/AvatarFallback.vue'
 import { fetchFavorites } from '@/lib/services/favorites'
-import travelerHeader from '@/assets/brand/images/dashboard/traveler/header.png'
+import travelerHeader from '@/assets/brand/images/dashboard/traveler/header.webp'
 
 const { t, locale } = useI18n()
 const banner = travelerHeader

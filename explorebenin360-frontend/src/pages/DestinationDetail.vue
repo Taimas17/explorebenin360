@@ -129,7 +129,7 @@ import EBGallery from '@/components/media/EBGallery.vue'
 import Button from '@/components/ui/Button.vue'
 import { mapToGalleryItems } from '@/utils/media'
 import { sanitizeHtml } from '@/utils/sanitize'
-import destinationsBanner from '@/assets/brand/images/destinations/banner-default.png'
+import destinationsBanner from '@/assets/brand/images/destinations/banner-default.webp'
 
 const route = useRoute()
 const item = ref<any>(null)

@@ -202,8 +202,8 @@ import EBImage from '@/components/media/EBImage.vue'
 import BrandBanner from '@/components/ui/BrandBanner.vue'
 import FavoriteToggle from '@/components/ui/FavoriteToggle.vue'
 import { buildAlt } from '@/utils/a11y'
-import hebergementsBanner from '@/assets/brand/images/hebergements/banner-default.png'
-import hebergementThumb from '@/assets/brand/images/thumbs/hebergement-thumb.png'
+import hebergementsBanner from '@/assets/brand/images/hebergements/banner-default.webp'
+import hebergementThumb from '@/assets/brand/images/thumbs/hebergement-thumb.webp'
 
 const { t } = useI18n()
 setPageMeta({ title: t('meta.hebergements_title'), description: t('meta.hebergements_desc'), path: '/hebergements', image: '/og-image.png' })

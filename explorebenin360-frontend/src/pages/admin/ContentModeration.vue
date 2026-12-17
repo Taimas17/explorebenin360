@@ -26,7 +26,7 @@ import BrandBanner from '@/components/ui/BrandBanner.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 
 const { t } = useI18n()
-const banner = '/src/assets/brand/images/dashboard/admin/header.png'
+import banner from '@/assets/brand/images/dashboard/admin/header.webp'
 const items = ref<any[]>([])
 
 onMounted(() => {

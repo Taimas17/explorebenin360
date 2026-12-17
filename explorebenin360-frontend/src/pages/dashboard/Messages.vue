@@ -108,7 +108,7 @@ import Alert from '@/components/ui/Alert.vue'
 import { sendMessage, createThread } from '@/lib/services/messages'
 import api from '@/lib/api'
 
-import banner from '@/assets/brand/images/dashboard/traveler/header.png'
+import banner from '@/assets/brand/images/dashboard/traveler/header.webp'
 import { useAuthStore } from '@/stores/auth'
 import { useRoute, useRouter } from 'vue-router'
 const { t, locale } = useI18n()

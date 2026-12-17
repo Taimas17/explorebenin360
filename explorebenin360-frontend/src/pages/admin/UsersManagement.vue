@@ -111,7 +111,7 @@ import SuspendUserModal from '@/components/admin/SuspendUserModal.vue'
 import { fetchAdminUsers, banUser, deleteUser } from '@/lib/services/admin-users'
 import type { User } from '@/types/business'
 
-const banner = '/src/assets/brand/images/dashboard/admin/header.png'
+import banner from '@/assets/brand/images/dashboard/admin/header.webp'
 const items = ref<User[]>([])
 const meta = reactive({ total: 0, current_page: 1, per_page: 20 })
 const page = ref(1)

@@ -64,7 +64,7 @@ import BrandBanner from '@/components/ui/BrandBanner.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import Alert from '@/components/ui/Alert.vue'
-import adminHeader from '@/assets/brand/images/dashboard/admin/header.png'
+import adminHeader from '@/assets/brand/images/dashboard/admin/header.webp'
 
 const { t } = useI18n()
 const statuses = ['pending','authorized','confirmed','cancelled','refunded']

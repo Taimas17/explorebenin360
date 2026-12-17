@@ -89,7 +89,7 @@ import ImageUpload from '@/components/admin/ImageUpload.vue'
 import RichTextEditor from '@/components/admin/RichTextEditor.vue'
 import { createEvent, getEvent, updateEvent } from '@/lib/services/admin-content'
 
-const banner = '/src/assets/brand/images/dashboard/admin/header.png'
+import banner from '@/assets/brand/images/dashboard/admin/header.webp'
 const route = useRoute()
 const router = useRouter()
 const isEdit = computed(() => !!route.params.id)

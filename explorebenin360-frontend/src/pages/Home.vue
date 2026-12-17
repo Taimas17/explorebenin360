@@ -6,50 +6,34 @@
         <p class="text-sm font-semibold tracking-widest uppercase text-[color:var(--color-accent)] mb-3">
           {{ t('brand.baseline') }}
         </p>
-        <h1 class="text-5xl md:text-7xl font-bold text-white leading-tight">
+        <h1 class="text-[clamp(1.65rem,8vw,4.5rem)] tracking-tight font-bold text-white leading-tight">
           Explore<span class="text-gradient-primary" style="-webkit-text-fill-color: var(--color-accent)">Benin</span><span class="text-white/60">360</span>
         </h1>
         <p class="mt-4 text-white/80 text-lg md:text-xl max-w-lg">
           Découvrez les merveilles du Bénin — plages, cultures, aventures et hébergements d'exception.
         </p>
-        <div class="mt-8 flex flex-wrap gap-3">
-          <Button variant="primary" size="lg">
+        <div class="mt-6 flex flex-wrap gap-3">
+          <RouterLink to="/explorer" class="btn-base focus-ring rounded-xl bg-[var(--color-primary)] text-white px-5 py-3">
             {{ t('hero.cta') }}
-          </Button>
-          <Button variant="outline" size="lg">
-            <span class="flex items-center gap-2">{{ t('nav.destinations') }} <Icon name="ArrowRight"/></span>
-          </Button>
+          </RouterLink>
+          <RouterLink to="/destinations" class="btn-base focus-ring rounded-xl border border-white/80 bg-black/30 text-white px-5 py-3 gap-2">
+            {{ t('nav.destinations') }} <Icon name="ArrowRight" class="w-4 h-4" />
+          </RouterLink>
         </div>
       </div>
     </template>
   </EBGallery>
 
-  <!-- Stats Bar -->
-  <div class="bg-[color:var(--color-primary)] text-white">
-    <div class="container-px mx-auto py-6">
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-        <div>
-          <div class="text-3xl font-bold font-display">120+</div>
-          <div class="text-sm text-white/70 mt-1">Destinations</div>
-        </div>
-        <div>
-          <div class="text-3xl font-bold font-display">350+</div>
-          <div class="text-sm text-white/70 mt-1">Hébergements</div>
-        </div>
-        <div>
-          <div class="text-3xl font-bold font-display">80+</div>
-          <div class="text-sm text-white/70 mt-1">Guides experts</div>
-        </div>
-        <div>
-          <div class="text-3xl font-bold font-display">15K+</div>
-          <div class="text-sm text-white/70 mt-1">Voyageurs satisfaits</div>
-        </div>
-      </div>
+  <nav class="bg-[var(--color-primary)] text-white" aria-label="Découvrir">
+    <div class="container-px mx-auto grid grid-cols-2 md:grid-cols-4 gap-2 py-3">
+      <RouterLink v-for="name in ['hebergements', 'guides', 'offerings', 'blog']" :key="name"
+        :to="'/' + name" class="focus-ring inline-flex gap-2 items-center justify-center rounded-lg py-3 font-medium hover:bg-white/15">
+        {{ t('nav.' + name) }} <Icon name="ArrowRight" class="w-4 h-4" />
+      </RouterLink>
     </div>
-  </div>
+  </nav>
 
-  <main class="container-px mx-auto py-16 space-y-20">
-
+  <div class="container-px mx-auto py-12 space-y-16">
     <!-- Galerie -->
     <section class="animate-fade-up">
       <div class="section-header">
@@ -267,7 +251,7 @@
     </section>
 
     <PlacePanorama />
-  </main>
+  </div>
 </template>
 
 <script setup>
@@ -285,14 +269,14 @@ import EBGallery from '@/components/media/EBGallery.vue'
 import PlacePanorama from '@/components/media/PlacePanorama.vue'
 import EBImage from '@/components/media/EBImage.vue'
 import FavoriteToggle from '@/components/ui/FavoriteToggle.vue'
-import destinationThumb from '@/assets/brand/images/thumbs/destination-thumb.png'
-import hebergementThumb from '@/assets/brand/images/thumbs/hebergement-thumb.png'
-import guideThumb from '@/assets/brand/images/thumbs/guide-thumb.png'
-import articleThumb from '@/assets/brand/images/thumbs/article-thumb.png'
-import eventThumb from '@/assets/brand/images/thumbs/event-thumb.png'
-import hero1 from '@/assets/brand/images/home/hero-1.png'
-import hero2 from '@/assets/brand/images/home/hero-2.png'
-import hero3 from '@/assets/brand/images/home/hero-3.png'
+import destinationThumb from '@/assets/brand/images/thumbs/destination-thumb.webp'
+import hebergementThumb from '@/assets/brand/images/thumbs/hebergement-thumb.webp'
+import guideThumb from '@/assets/brand/images/thumbs/guide-thumb.webp'
+import articleThumb from '@/assets/brand/images/thumbs/article-thumb.webp'
+import eventThumb from '@/assets/brand/images/thumbs/event-thumb.webp'
+import hero1 from '@/assets/brand/images/home/hero-1.webp'
+import hero2 from '@/assets/brand/images/home/hero-2.webp'
+import hero3 from '@/assets/brand/images/home/hero-3.webp'
 
 const { t } = useI18n()
 setPageMeta({ title: t('meta.home_title'), description: t('meta.home_desc'), path: '/' })
@@ -327,11 +311,22 @@ const thumbs = {
   event: eventThumb,
 }
 
-onMounted(async () => {
-  try { const { data } = await fetchPlaces({ featured: true, per_page: 6 }); places.value = data } catch(e){ errors.places = 'Erreur de chargement'; } finally { loading.places = false }
-  try { const { data } = await fetchAccommodations({ featured: true, per_page: 6 }); accommodations.value = data } catch(e){ errors.accommodations = 'Erreur de chargement'; } finally { loading.accommodations = false }
-  try { const { data } = await fetchGuides({ per_page: 3 }); guides.value = data } catch(e){ errors.guides = 'Erreur de chargement'; } finally { loading.guides = false }
-  try { const { data } = await fetchArticles({ sort: 'recent', per_page: 3 }); articles.value = data } catch(e){ errors.articles = 'Erreur de chargement'; } finally { loading.articles = false }
-  try { const { data } = await fetchEvents({ featured: true, per_page: 3 }); events.value = data } catch(e){ errors.events = 'Erreur de chargement'; } finally { loading.events = false }
+async function loadSection(key, target, request) {
+  try {
+    const { data } = await request
+    target.value = data
+  } catch {
+    errors[key] = 'Erreur de chargement'
+  } finally {
+    loading[key] = false
+  }
+}
+
+onMounted(() => {
+  loadSection('places', places, fetchPlaces({ featured: true, per_page: 6 }))
+  loadSection('accommodations', accommodations, fetchAccommodations({ featured: true, per_page: 6 }))
+  loadSection('guides', guides, fetchGuides({ per_page: 3 }))
+  loadSection('articles', articles, fetchArticles({ sort: 'recent', per_page: 3 }))
+  loadSection('events', events, fetchEvents({ featured: true, per_page: 3 }))
 })
 </script>

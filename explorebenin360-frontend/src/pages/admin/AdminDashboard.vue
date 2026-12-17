@@ -10,7 +10,7 @@ import Alert from '@/components/ui/Alert.vue'
 import Button from '@/components/ui/Button.vue'
 
 const overview = ref<AnalyticsOverview | null>(null)
-const banner = '/src/assets/brand/images/dashboard/admin/header.png'
+import banner from '@/assets/brand/images/dashboard/admin/header.webp'
 const bookingsTimeseries = ref<TimeseriesData | null>(null)
 const revenueTimeseries = ref<TimeseriesData | null>(null)
 const topAccommodations = ref<any[]>([])

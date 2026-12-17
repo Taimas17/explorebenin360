@@ -46,7 +46,7 @@ import { providerOfferings } from '@/lib/services/offerings'
 import { updateOfferingAvailability } from '@/lib/api'
 
 const { t } = useI18n()
-const banner = '/src/assets/brand/images/dashboard/provider/header.png'
+import banner from '@/assets/brand/images/dashboard/provider/header.webp'
 const offers = ref<any[]>([])
 const selectedId = ref<number | null>(null)
 const loading = ref(false)

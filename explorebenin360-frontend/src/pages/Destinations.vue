@@ -218,8 +218,8 @@ import EBImage from '@/components/media/EBImage.vue'
 import BrandBanner from '@/components/ui/BrandBanner.vue'
 import FavoriteToggle from '@/components/ui/FavoriteToggle.vue'
 import { buildAlt } from '@/utils/a11y'
-import destinationsBanner from '@/assets/brand/images/destinations/banner-default.png'
-import destinationThumb from '@/assets/brand/images/thumbs/destination-thumb.png'
+import destinationsBanner from '@/assets/brand/images/destinations/banner-default.webp'
+import destinationThumb from '@/assets/brand/images/thumbs/destination-thumb.webp'
 
 const { t } = useI18n()
 setPageMeta({ title: t('meta.destinations_title'), description: t('meta.destinations_desc'), path: '/destinations', image: '/og-image.png' })

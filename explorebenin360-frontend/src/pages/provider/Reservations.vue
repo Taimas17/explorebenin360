@@ -78,7 +78,7 @@ import BrandBanner from '@/components/ui/BrandBanner.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import Alert from '@/components/ui/Alert.vue'
-import providerHeader from '@/assets/brand/images/dashboard/provider/header.png'
+import providerHeader from '@/assets/brand/images/dashboard/provider/header.webp'
 
 const { t } = useI18n()
 const banner = providerHeader

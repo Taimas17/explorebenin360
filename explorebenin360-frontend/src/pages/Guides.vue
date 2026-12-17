@@ -71,7 +71,7 @@ import BrandBanner from '@/components/ui/BrandBanner.vue'
 import AvatarFallback from '@/components/ui/AvatarFallback.vue'
 import FavoriteToggle from '@/components/ui/FavoriteToggle.vue'
 import { buildAlt } from '@/utils/a11y'
-import destinationsBanner from '@/assets/brand/images/destinations/banner-default.png'
+import destinationsBanner from '@/assets/brand/images/destinations/banner-default.webp'
 
 const { t } = useI18n()
 useHead({ title: 'Guides — ExploreBenin360' })

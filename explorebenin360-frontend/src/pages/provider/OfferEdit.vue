@@ -61,7 +61,7 @@ import { fetchOfferingById, updateOffering } from '@/lib/services/offerings'
 
 const { t } = useI18n()
 const route = useRoute()
-const banner = '/src/assets/brand/images/dashboard/provider/header.png'
+import banner from '@/assets/brand/images/dashboard/provider/header.webp'
 const item = ref<any>(null)
 const newImage = ref('')
 

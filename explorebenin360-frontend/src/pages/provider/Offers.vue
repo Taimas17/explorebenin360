@@ -45,8 +45,9 @@ import { providerOfferings, updateOffering } from '@/lib/services/offerings'
 const { t } = useI18n()
 const items = ref<any[]>([])
 const loading = ref(false)
-const banner = '/src/assets/brand/images/dashboard/provider/header.png'
-const thumbs = { destination: '/src/assets/brand/images/thumbs/destination-thumb.png' }
+import banner from '@/assets/brand/images/dashboard/provider/header.webp'
+import destinationThumb from '@/assets/brand/images/thumbs/destination-thumb.webp'
+const thumbs = { destination: destinationThumb }
 
 onMounted(async () => {
   loading.value = true

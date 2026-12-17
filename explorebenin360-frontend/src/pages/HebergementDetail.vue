@@ -160,7 +160,7 @@ import FavoriteToggle from '@/components/ui/FavoriteToggle.vue'
 import Button from '@/components/ui/Button.vue'
 import { buildAlt } from '@/utils/a11y'
 import { mapToGalleryItems } from '@/utils/media'
-import hebergementsBanner from '@/assets/brand/images/hebergements/banner-default.png'
+import hebergementsBanner from '@/assets/brand/images/hebergements/banner-default.webp'
 
 const route = useRoute()
 const item = ref<any>(null)

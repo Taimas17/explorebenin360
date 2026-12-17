@@ -19,7 +19,7 @@ import { setPageMeta } from '@/utils/meta'
 import { fetchEvent } from '@/lib/api'
 import Loader from '@/components/ui/Loader.vue'
 import EBImage from '@/components/media/EBImage.vue'
-import eventThumb from '@/assets/brand/images/thumbs/event-thumb.png'
+import eventThumb from '@/assets/brand/images/thumbs/event-thumb.webp'
 
 const route = useRoute()
 const item = ref(null)

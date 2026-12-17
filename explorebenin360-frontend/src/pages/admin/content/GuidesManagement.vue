@@ -37,7 +37,7 @@ import ContentTable from '@/components/admin/ContentTable.vue'
 import { fetchAdminGuides, deleteGuide } from '@/lib/services/admin-content'
 
 const router = useRouter()
-const banner = '/src/assets/brand/images/dashboard/admin/header.png'
+import banner from '@/assets/brand/images/dashboard/admin/header.webp'
 const items = ref<any[]>([])
 const columns = [
   { key: 'id', label: '#' },

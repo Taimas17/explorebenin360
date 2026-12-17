@@ -51,7 +51,7 @@ import MapShell from '@/components/maps/MapShell.vue'
 import BrandBanner from '@/components/ui/BrandBanner.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Button from '@/components/ui/Button.vue'
-import destinationsBanner from '@/assets/brand/images/destinations/banner-default.png'
+import destinationsBanner from '@/assets/brand/images/destinations/banner-default.webp'
 import { setPageMeta } from '@/utils/meta'
 import { isSafeRedirectUrl } from '@/utils/urlValidation'
 
